@@ -22,4 +22,5 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getTimezone() { return timezone; }
     void changeTimezone(String timezone) { this.timezone = timezone; }
+    void changePassword(String hash) { this.passwordHash = hash; }
 }
