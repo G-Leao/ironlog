@@ -21,4 +21,5 @@ public class AppUser {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getTimezone() { return timezone; }
+    void changeTimezone(String timezone) { this.timezone = timezone; }
 }

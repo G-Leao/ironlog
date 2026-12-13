@@ -9,19 +9,24 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 class SecurityConfig {
-    @Bean SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    @Bean SecurityFilterChain chain(HttpSecurity http, LoginAttempts attempts) throws Exception {
         return http
             .csrf(c -> c.spa())
+            .addFilterBefore(new LoginLimitFilter(attempts), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/**", "/error").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .formLogin(f -> f
                 .loginProcessingUrl("/api/auth/login")
-                .successHandler((req, res, auth) -> res.setStatus(204))
+                .successHandler((req, res, auth) -> {
+                    attempts.reset(LoginAttempts.key(req));
+                    res.setStatus(204);
+                })
                 .failureHandler((req, res, ex) -> res.setStatus(401)))
             .logout(l -> l
                 .logoutUrl("/api/auth/logout")

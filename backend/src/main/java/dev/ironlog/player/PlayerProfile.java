@@ -17,4 +17,5 @@ public class PlayerProfile {
     }
     public String getName() { return name; }
     public long getTotalXp() { return totalXp; }
+    public void rename(String name) { this.name = name; }
 }
