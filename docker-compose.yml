@@ -1,0 +1,7 @@
+services:
+  db:
+    image: postgres:18
+    environment: { POSTGRES_DB: ironlog, POSTGRES_USER: ironlog, POSTGRES_PASSWORD: ironlog-local }
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: [db:/var/lib/postgresql]
+volumes: { db: }
