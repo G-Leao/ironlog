@@ -8,7 +8,8 @@ import java.util.UUID;
 public class PlayerProfile {
     @Id @Column(name = "user_id") private UUID userId;
     private String name;
-    @Column(name = "total_xp") private long totalXp;
+    // Só o motor de XP altera o total: editar o perfil não pode sobrescrevê-lo.
+    @Column(name = "total_xp", updatable = false) private long totalXp;
     @Column(name = "joined_at") private Instant joinedAt;
 
     protected PlayerProfile() {}
