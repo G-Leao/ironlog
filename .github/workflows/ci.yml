@@ -8,3 +8,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25, cache: maven }
       - run: mvn -B -f backend/pom.xml verify
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run build

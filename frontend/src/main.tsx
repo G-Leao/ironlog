@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Auth } from './Auth'
 import { Home } from './Home'
+import { Profile } from './Profile'
+import { Shell } from './Shell'
+import { Week } from './Week'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
@@ -12,7 +15,11 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route element={<Shell />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/semana" element={<Week />} />
+            <Route path="/perfil" element={<Profile />} />
+          </Route>
           <Route path="/entrar" element={<Auth key="login" mode="login" />} />
           <Route path="/cadastro" element={<Auth key="register" mode="register" />} />
           <Route path="/esqueci" element={<Auth key="forgot" mode="forgot" />} />
