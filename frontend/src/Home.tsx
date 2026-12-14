@@ -31,7 +31,7 @@ export function Home() {
         today?.kind === 'REST' ? 'Descanso planejado.' :
         <>Nada planejado. <Link to="/semana">Montar minha semana</Link></>}</p>
       <h2>Histórico de XP</h2>
-      {p && p.history.length === 0 && <p className={s.muted}>Nenhum XP ainda. As missões chegam na próxima etapa.</p>}
+      {p && p.history.length === 0 && <p className={s.muted}>Nenhum XP ainda. <Link to="/missoes">Cumprir uma missão</Link></p>}
       <ul>{p?.history.map(h => (
         <li key={h.createdAt + h.reason}>{h.amount > 0 ? '+' : ''}{h.amount} XP, {h.reason}</li>
       ))}</ul>
