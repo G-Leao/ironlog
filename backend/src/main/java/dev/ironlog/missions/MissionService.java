@@ -83,7 +83,7 @@ class MissionService {
         boolean eligible = !rest || LocalDate.ofInstant(m.plannedAt(), zone).isBefore(m.plannedDate());
         // Sem registro de treino (Etapa 5), a conclusão é autodeclarada.
         int xp = eligible ? progression.grant(new Reward(user, rest ? Category.REST : Category.SELF_DECLARED, id,
-            m.difficulty(), Instant.now(), rest ? m.plannedDate() : today, "Missão: " + m.title())) : 0;
+            Ceiling.apply(m.difficulty(), ceiling(user)), Instant.now(), rest ? m.plannedDate() : today, "Missão: " + m.title())) : 0;
         db.sql("update mission set xp_awarded = ?, completed_at = now() where id = ?").params(xp, id).update();
         move(m, "COMPLETED");
         return xp;
@@ -97,6 +97,15 @@ class MissionService {
             .params(user, id)
             .query((rs, i) -> new Change(rs.getString(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant()))
             .list();
+    }
+
+    Difficulty ceiling(UUID user) {
+        return db.sql("""
+                select extract(day from now() - p.joined_at)::int,
+                  (select count(*) from mission m where m.user_id = p.user_id and m.status = 'COMPLETED'
+                     and m.completed_at > now() - interval '28 days')::int
+                from player_profile p where p.user_id = ?""")
+            .param(user).query((rs, i) -> Ceiling.of(rs.getInt(1), rs.getInt(2))).single();
     }
 
     // Recalculado no acesso: não depende de tarefa agendada.

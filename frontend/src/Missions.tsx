@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { activityNames, api, ApiError, type Me } from './api'
 import s from './app.module.css'
+import { Suggestions } from './Suggestions'
 
 type Mission = { id: string; title: string; description: string; category: string; difficulty: string
   plannedDate: string; dueDate: string; status: string; xpAwarded: number }
@@ -54,6 +55,7 @@ export function Missions() {
   return (
     <>
       <h1>Missões</h1>
+      <Suggestions />
       <form className={s.panel} onSubmit={save}>
         <label>Título<input maxLength={100} {...field('title')} /></label>
         <label>Descrição<input maxLength={500} {...field('description')} /></label>
