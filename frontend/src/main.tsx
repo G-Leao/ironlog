@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { Auth } from './Auth'
 import { Home } from './Home'
 import { Missions } from './Missions'
+import { Training } from './Training'
 import { Profile } from './Profile'
 import { Shell } from './Shell'
 import { Week } from './Week'
@@ -19,6 +20,7 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Shell />}>
             <Route path="/" element={<Home />} />
             <Route path="/missoes" element={<Missions />} />
+            <Route path="/treinos" element={<Training />} />
             <Route path="/semana" element={<Week />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>

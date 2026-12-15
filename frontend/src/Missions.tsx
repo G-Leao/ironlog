@@ -66,7 +66,7 @@ export function Missions() {
         <button className={s.primary} disabled={busy}>{editing ? 'Salvar alterações' : 'Criar missão'}</button>
         {editing && <button type="button" className={s.quiet} onClick={reset}>Descartar edição</button>}
       </form>
-      <p className={s.muted}>Sem registro de treino, a missão vale no máximo 60 XP, uma vez por dia. Descanso vale 10 XP se planejado na véspera ou antes.</p>
+      <p className={s.muted}>Concluída sem registro de treino, a missão vale no máximo 60 XP, uma vez por dia. Descanso vale 10 XP se planejado na véspera ou antes.</p>
       <p role="status">{message}</p>
       {list.isError && <p>Não foi possível carregar as missões.</p>}
       {list.data?.length === 0 && <p className={s.muted}>Nenhuma missão ainda.</p>}

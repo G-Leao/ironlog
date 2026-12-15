@@ -25,6 +25,7 @@ export function Shell() {
         <nav className={s.tabs}>
           <NavLink to="/" end>Início</NavLink>
           <NavLink to="/missoes">Missões</NavLink>
+          <NavLink to="/treinos">Treinos</NavLink>
           <NavLink to="/semana">Semana</NavLink>
           <NavLink to="/perfil">Perfil</NavLink>
         </nav>

@@ -1,0 +1,119 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { activityNames, api, ApiError } from './api'
+import s from './app.module.css'
+
+type SetRow = { exercise: string; reps: string; loadKg: string }
+type Session = { id: string; modality: string; performedAt: string; durationSeconds: number; distanceMeters: number | null
+  paceSecondsPerKm: number | null; judoType: string | null; techniques: string | null; randoriRounds: number | null
+  notes: string; xpAwarded: number; voided: boolean; sets: { exercise: string; reps: number | null; loadKg: number | null }[] }
+type Mission = { id: string; title: string; category: string; status: string; plannedDate: string; dueDate: string }
+
+const pace = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`
+const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
+const blankSet = (): SetRow => ({ exercise: '', reps: '', loadKg: '' })
+
+export function Training() {
+  const history = useQuery({ queryKey: ['training'], queryFn: () => api<Session[]>('/api/training') })
+  const missions = useQuery({ queryKey: ['missions'], queryFn: () => api<Mission[]>('/api/missions') })
+  const client = useQueryClient()
+  const [modality, setModality] = useState('RUNNING')
+  const [when, setWhen] = useState(localNow())
+  const [minutes, setMinutes] = useState('')
+  const [km, setKm] = useState('')
+  const [notes, setNotes] = useState('')
+  const [missionId, setMissionId] = useState('')
+  const [sets, setSets] = useState<SetRow[]>([blankSet()])
+  const [judoType, setJudoType] = useState('AULA')
+  const [techniques, setTechniques] = useState('')
+  const [rounds, setRounds] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const strength = modality === 'STRENGTH' || modality === 'CALISTHENICS'
+  const options = missions.data?.filter(m => (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
+    && (m.category === modality || m.category === 'CUSTOM')) ?? []
+
+  const refresh = () => Promise.all(['training', 'missions', 'progression', 'me'].map(k => client.invalidateQueries({ queryKey: [k] })))
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const duration = Math.round(Number(minutes) * 60)
+    if (!duration || duration < 300) return setMessage('Informe a duração (mínimo de 5 minutos).')
+    setBusy(true); setMessage('')
+    try {
+      const r = await api<{ xp: number }>('/api/training', 'POST', {
+        modality, performedAt: new Date(when).toISOString(), durationSeconds: duration, notes, missionId: missionId || null,
+        distanceMeters: modality === 'RUNNING' ? Math.round(Number(km) * 1000) : null,
+        sets: strength ? sets.filter(x => x.exercise.trim()).map(x => ({ exercise: x.exercise, reps: x.reps ? Number(x.reps) : null, loadKg: x.loadKg ? Number(x.loadKg) : null })) : null,
+        judo: modality === 'JUDO' ? { type: judoType, techniques, randoriRounds: rounds ? Number(rounds) : null } : null,
+      })
+      setMessage(`Treino registrado. +${r.xp} XP.`)
+      setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
+    } catch (err) {
+      setMessage(err instanceof ApiError && err.status === 409 ? 'Essa missão não pode ser vinculada a este treino.'
+        : 'Confira os dados: duração, distância, ritmo e séries precisam ser realistas.')
+    } finally {
+      await refresh(); setBusy(false)
+    }
+  }
+
+  const voidSession = async (id: string) => {
+    if (!confirm('Corrigir este treino? O XP dele será estornado.')) return
+    setBusy(true)
+    try { await api(`/api/training/${id}/void`, 'POST'); setMessage('Treino corrigido. XP estornado.') }
+    catch { setMessage('Não foi possível corrigir o treino.') }
+    finally { await refresh(); setBusy(false) }
+  }
+  const setRow = (i: number, patch: Partial<SetRow>) => setSets(all => all.map((r, j) => j === i ? { ...r, ...patch } : r))
+
+  return (
+    <>
+      <h1>Treinos</h1>
+      <form className={s.panel} onSubmit={submit}>
+        <label>Modalidade<select value={modality} onChange={e => { setModality(e.target.value); setMissionId('') }}>
+          {Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <label>Quando<input type="datetime-local" value={when} max={localNow()} onChange={e => setWhen(e.target.value)} required /></label>
+        <label>Duração (minutos)<input type="number" min="5" max="360" value={minutes} onChange={e => setMinutes(e.target.value)} required /></label>
+        {modality === 'RUNNING' && <label>Distância (km)<input type="number" step="0.01" min="0.1" max="100" value={km} onChange={e => setKm(e.target.value)} required /></label>}
+        {strength && <>
+          {sets.map((r, i) => (
+            <fieldset key={i} className={s.day}>
+              <legend>Série {i + 1}</legend>
+              <input aria-label="Exercício" placeholder="Exercício" maxLength={80} value={r.exercise} onChange={e => setRow(i, { exercise: e.target.value })} />
+              <input aria-label="Repetições" type="number" min="1" placeholder="Reps" value={r.reps} onChange={e => setRow(i, { reps: e.target.value })} />
+              <input aria-label="Carga em kg" type="number" min="0" step="0.5" placeholder="Carga (kg)" value={r.loadKg} onChange={e => setRow(i, { loadKg: e.target.value })} />
+            </fieldset>))}
+          <button type="button" className={s.quiet} onClick={() => setSets(a => [...a, blankSet()])}>Adicionar série</button>
+        </>}
+        {modality === 'JUDO' && <>
+          <label>Tipo<select value={judoType} onChange={e => setJudoType(e.target.value)}>
+            <option value="AULA">Aula</option><option value="TECNICA">Técnica</option><option value="RANDORI">Randori</option></select></label>
+          <label>Técnicas trabalhadas<input maxLength={300} value={techniques} onChange={e => setTechniques(e.target.value)} /></label>
+          <label>Rodadas de randori<input type="number" min="0" max="100" value={rounds} onChange={e => setRounds(e.target.value)} /></label>
+        </>}
+        <label>Observações<input maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+        {options.length > 0 && <label>Cumpre a missão<select value={missionId} onChange={e => setMissionId(e.target.value)}>
+          <option value="">Nenhuma (treino avulso)</option>{options.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>}
+        <button className={s.primary} disabled={busy}>Registrar treino</button>
+      </form>
+      <p role="status">{message}</p>
+      {history.isError && <p>Não foi possível carregar o histórico.</p>}
+      {history.data?.length === 0 && <p className={s.muted}>Nenhum treino registrado.</p>}
+      {history.data?.map(t => (
+        <article key={t.id} className={s.day} style={t.voided ? { opacity: .5 } : undefined}>
+          <div className={s.grow}>
+            <b>{activityNames[t.modality]}</b>{t.voided && ' (corrigido)'}
+            <div className={s.muted}>{new Date(t.performedAt).toLocaleString('pt-BR')}, {Math.round(t.durationSeconds / 60)} min
+              {t.distanceMeters && `, ${(t.distanceMeters / 1000).toFixed(2)} km, ${pace(t.paceSecondsPerKm!)}`}
+              {!t.voided && `, +${t.xpAwarded} XP`}</div>
+            {t.sets.map((x, i) => <div key={i}>{x.exercise}{x.reps && `, ${x.reps} reps`}{x.loadKg != null && `, ${x.loadKg} kg`}</div>)}
+            {t.judoType && <div>{t.judoType}{t.techniques && `, ${t.techniques}`}{t.randoriRounds != null && `, ${t.randoriRounds} rodadas`}</div>}
+            {t.notes && <div>{t.notes}</div>}
+          </div>
+          {!t.voided && <button className={s.quiet} disabled={busy} onClick={() => voidSession(t.id)}>Corrigir</button>}
+        </article>
+      ))}
+    </>
+  )
+}

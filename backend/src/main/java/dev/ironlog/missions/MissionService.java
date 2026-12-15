@@ -5,6 +5,7 @@ import dev.ironlog.progression.ProgressionService.Reward;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
+import java.util.function.Function;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -87,6 +88,35 @@ class MissionService {
         db.sql("update mission set xp_awarded = ?, completed_at = now() where id = ?").params(xp, id).update();
         move(m, "COMPLETED");
         return xp;
+    }
+
+    /** Conclusão por registro de treino: o XP vem do treino, com o teto de dificuldade aplicado. */
+    @Transactional
+    int completeBySession(UUID user, ZoneId zone, UUID id, String modality, UUID sessionId, LocalDate date,
+                          Function<Difficulty, Integer> grant) {
+        var m = open(user, zone, id);
+        boolean matches = m.category().name().equals(modality) || m.category() == Type.CUSTOM;
+        if (!matches || date.isBefore(m.plannedDate()) || date.isAfter(m.dueDate())) throw conflict();
+        int xp = grant.apply(Ceiling.apply(m.difficulty(), ceiling(user)));
+        db.sql("insert into mission_completion values (?, ?)").params(id, sessionId).update();
+        db.sql("update mission set xp_awarded = ?, completed_at = now() where id = ?").params(xp, id).update();
+        move(m, "COMPLETED");
+        return xp;
+    }
+
+    /** Treino corrigido: a missão volta a ficar aberta (ou perdida, se o prazo já passou). */
+    @Transactional
+    void reopenBySession(UUID user, ZoneId zone, UUID sessionId) {
+        db.sql("select mission_id from mission_completion where session_id = ?").param(sessionId)
+            .query(UUID.class).optional().ifPresent(mid -> {
+                db.sql("select 1 from mission where id = ? and user_id = ? for update").params(mid, user).query(Integer.class).single();
+                db.sql("delete from mission_completion where session_id = ?").param(sessionId).update();
+                var due = db.sql("select due_date from mission where id = ?").param(mid)
+                    .query((rs, i) -> rs.getObject(1, LocalDate.class)).single();
+                var status = due.isBefore(LocalDate.now(zone)) ? "MISSED" : "PENDING";
+                db.sql("update mission set status = ?, xp_awarded = 0, completed_at = null where id = ?").params(status, mid).update();
+                history(mid, "STATUS", "COMPLETED", status);
+            });
     }
 
     @Transactional(readOnly = true)
