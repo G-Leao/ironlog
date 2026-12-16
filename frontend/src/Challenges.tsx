@@ -1,0 +1,86 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useOutletContext } from 'react-router'
+import { activityNames, api, ApiError, type Me } from './api'
+import s from './app.module.css'
+
+type Challenge = { id: string; name: string; description: string; metric: string; subject: string | null; target: number
+  unit: string; startsAt: string; endsAt: string; difficulty: string; requestedDifficulty: string; xpReward: number; status: string; progress: number }
+const statuses: Record<string, string> = { ACTIVE: 'Ativo', COMPLETED: 'Concluído', FAILED: 'Não concluído', CANCELLED: 'Cancelado' }
+const difficulties: Record<string, string> = { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard', ELITE: 'Elite', EXTREME: 'Extreme' }
+const br = (d: string) => d.split('-').reverse().join('/')
+const amount = (c: Challenge, v: number) => c.metric === 'RUN_DISTANCE' ? `${(v / 1000).toFixed(1)} km` : `${v} ${c.unit}`
+
+export function Challenges() {
+  const me = useOutletContext<Me>()
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: me.timezone }).format(new Date())
+  const list = useQuery({ queryKey: ['challenges'], queryFn: () => api<Challenge[]>('/api/challenges') })
+  const client = useQueryClient()
+  const [name, setName] = useState('')
+  const [metric, setMetric] = useState('RUN_DISTANCE')
+  const [subject, setSubject] = useState('')
+  const [target, setTarget] = useState('')
+  const [startsAt, setStartsAt] = useState(today)
+  const [endsAt, setEndsAt] = useState(today)
+  const [difficulty, setDifficulty] = useState('MODERATE')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const refresh = () => client.invalidateQueries({ queryKey: ['challenges'] })
+  const create = async (e: FormEvent) => {
+    e.preventDefault()
+    const value = Number(target.replace(',', '.'))
+    if (!name.trim() || !(value > 0)) return setMessage('Informe o nome e uma meta válida.')
+    setBusy(true); setMessage('')
+    try {
+      await api('/api/challenges', 'POST', { name, metric, subject: subject || null, startsAt, endsAt, difficulty,
+        target: Math.round(metric === 'RUN_DISTANCE' ? value * 1000 : value) })
+      setMessage('Um novo objetivo foi estabelecido. O prazo começou.')
+      setName(''); setTarget(''); setSubject('')
+    } catch { setMessage('Confira os dados: datas (até 90 dias, sem passado), meta e exercício.') }
+    finally { await refresh(); setBusy(false) }
+  }
+  const cancel = async (id: string) => {
+    setBusy(true)
+    try { await api(`/api/challenges/${id}/cancel`, 'POST') } catch (e) { setMessage(e instanceof ApiError && e.status === 409 ? 'Só desafios ativos podem ser cancelados.' : 'Não foi possível cancelar.') }
+    finally { await refresh(); setBusy(false) }
+  }
+
+  return (
+    <>
+      <h1>Desafios</h1>
+      <form className={s.panel} onSubmit={create}>
+        <label>Nome<input maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>O que conta<select value={metric} onChange={e => { setMetric(e.target.value); setSubject('') }}>
+          <option value="RUN_DISTANCE">Distância de corrida (km)</option>
+          <option value="SESSIONS">Quantidade de treinos</option>
+          <option value="EXERCISE_REPS">Repetições de um exercício</option></select></label>
+        {metric === 'SESSIONS' && <label>Modalidade (opcional)<select value={subject} onChange={e => setSubject(e.target.value)}>
+          <option value="">Qualquer</option>{Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
+        {metric === 'EXERCISE_REPS' && <label>Exercício<input maxLength={80} placeholder="Ex.: barra fixa" value={subject} onChange={e => setSubject(e.target.value)} /></label>}
+        <label>Meta<input type="number" step="any" min="0" value={target} onChange={e => setTarget(e.target.value)} /></label>
+        <label>Início<input type="date" min={today} value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
+        <label>Fim<input type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
+        <label>Dificuldade desejada<select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
+          {Object.entries(difficulties).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <button className={s.primary} disabled={busy}>Criar desafio</button>
+      </form>
+      <p className={s.muted}>A recompensa vale o menor entre a dificuldade pedida, o tamanho da meta e o teto do seu histórico. O progresso vem só dos treinos registrados.</p>
+      <p role="status">{message}</p>
+      {list.isError && <p>Não foi possível carregar os desafios.</p>}
+      {list.data?.length === 0 && <p className={s.muted}>Nenhum desafio ainda.</p>}
+      {list.data?.map(c => (
+        <article key={c.id} className={s.day}>
+          <div className={s.grow}>
+            <b>{c.name}</b>
+            <div className={s.muted}>{statuses[c.status]}, {br(c.startsAt)} a {br(c.endsAt)}, {difficulties[c.difficulty]}, {c.xpReward} XP
+              {c.requestedDifficulty !== c.difficulty && ` (você pediu ${difficulties[c.requestedDifficulty]})`}</div>
+            <progress className={s.bar} aria-label={`Progresso de ${c.name}`} value={Math.min(c.progress, c.target)} max={c.target} />
+            <div>{amount(c, c.progress)} de {amount(c, c.target)}{c.subject && `, ${activityNames[c.subject] ?? c.subject}`}</div>
+          </div>
+          {c.status === 'ACTIVE' && <button className={s.quiet} disabled={busy} onClick={() => cancel(c.id)}>Cancelar</button>}
+        </article>
+      ))}
+    </>
+  )
+}

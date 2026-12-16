@@ -17,6 +17,8 @@ public class MissionLinks {
         return missions.completeBySession(user, zone, missionId, modality, sessionId, date, grant);
     }
 
+    public Difficulty ceiling(UUID user) { return missions.ceiling(user); }
+
     public void reopenBySession(UUID user, ZoneId zone, UUID sessionId) {
         missions.reopenBySession(user, zone, sessionId);
     }

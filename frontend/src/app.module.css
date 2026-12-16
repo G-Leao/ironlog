@@ -47,3 +47,4 @@
 }
 .bar { width:100%; height:12px; accent-color:var(--steel); }
 .grow { flex:1 1 240px; } .full { flex-basis:100%; overflow-wrap:anywhere; }
+@media (max-width:720px) { .tabs a { flex:1; text-align:center; padding:8px 2px; font-size:13px; } }

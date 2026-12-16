@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Auth } from './Auth'
+import { Challenges } from './Challenges'
 import { Home } from './Home'
 import { Missions } from './Missions'
 import { Training } from './Training'
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<Home />} />
             <Route path="/missoes" element={<Missions />} />
             <Route path="/treinos" element={<Training />} />
+            <Route path="/desafios" element={<Challenges />} />
             <Route path="/semana" element={<Week />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>

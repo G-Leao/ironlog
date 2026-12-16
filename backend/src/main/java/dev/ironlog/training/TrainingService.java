@@ -1,5 +1,6 @@
 package dev.ironlog.training;
 
+import dev.ironlog.challenges.ChallengeLinks;
 import dev.ironlog.missions.MissionLinks;
 import dev.ironlog.progression.*;
 import dev.ironlog.progression.ProgressionService.Reward;
@@ -32,8 +33,9 @@ class TrainingService {
     private final JdbcClient db;
     private final ProgressionService progression;
     private final MissionLinks missions;
-    TrainingService(JdbcClient db, ProgressionService progression, MissionLinks missions) {
-        this.db = db; this.progression = progression; this.missions = missions;
+    private final ChallengeLinks challenges;
+    TrainingService(JdbcClient db, ProgressionService progression, MissionLinks missions, ChallengeLinks challenges) {
+        this.db = db; this.progression = progression; this.missions = missions; this.challenges = challenges;
     }
 
     @Transactional
@@ -63,6 +65,7 @@ class TrainingService {
             ? missions.completeBySession(user, zone, f.missionId(), f.modality().name(), id, date, grant)
             : grant.apply(f.durationSeconds() >= 1200 ? Difficulty.MODERATE : Difficulty.EASY);
         db.sql("update training_session set xp_awarded = ? where id = ?").params(xp, id).update();
+        challenges.reconcile(user, zone);
         return new Result(id, xp, newRecords(user, id, f));
     }
 
@@ -118,6 +121,7 @@ class TrainingService {
         // Mesma ordem de travas do registro: missão antes do perfil.
         missions.reopenBySession(user, zone, id);
         progression.reverse(user, Category.ACTIVITY, id, "Registro corrigido");
+        challenges.reconcile(user, zone);
     }
 
     @Transactional(readOnly = true)

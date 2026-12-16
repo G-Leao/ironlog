@@ -26,6 +26,7 @@ export function Shell() {
           <NavLink to="/" end>Início</NavLink>
           <NavLink to="/missoes">Missões</NavLink>
           <NavLink to="/treinos">Treinos</NavLink>
+          <NavLink to="/desafios">Desafios</NavLink>
           <NavLink to="/semana">Semana</NavLink>
           <NavLink to="/perfil">Perfil</NavLink>
         </nav>
