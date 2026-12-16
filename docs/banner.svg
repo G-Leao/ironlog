@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="IRON.LOG: planeje com intenção, execute com consistência, registre sua evolução">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#14171a" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="sweep" x1="0" x2="1">
+      <stop offset="0" stop-color="#7a9ebf" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7a9ebf" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="title"><text x="60" y="170" class="title">IRON.LOG</text></clipPath>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+    .title { font-size: 120px; font-weight: 800; letter-spacing: 6px; fill: #f2f4f5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px; fill: #9aa4ad; letter-spacing: 1px; }
+    .tag { font-size: 30px; fill: #7a9ebf; font-weight: 600; opacity: 0; }
+    .t1 { animation: cycle 12s infinite; }
+    .t2 { animation: cycle 12s infinite 4s; }
+    .t3 { animation: cycle 12s infinite 8s; }
+    @keyframes cycle { 0% { opacity: 0; transform: translateY(10px); } 6%, 30% { opacity: 1; transform: translateY(0); } 36%, 100% { opacity: 0; transform: translateY(-10px); } }
+    .bar { transform-box: fill-box; transform-origin: left; animation: fill 6s ease-in-out infinite; }
+    @keyframes fill { 0% { transform: scaleX(0); } 70%, 90% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+    .shine { animation: shine 5s ease-in-out infinite; }
+    @keyframes shine { 0% { transform: translateX(-300px); } 60%, 100% { transform: translateX(700px); } }
+    .rule { stroke-dasharray: 620; stroke-dashoffset: 620; animation: draw 2.4s ease-out forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .tag, .bar, .shine, .rule { animation: none; } .t1 { opacity: 1; } .bar { transform: none; } .rule { stroke-dashoffset: 0; } }
+  </style>
+  <rect width="1200" height="320" fill="#000"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <text x="60" y="170" class="title">IRON.LOG</text>
+  <g clip-path="url(#title)"><rect class="shine" x="0" y="60" width="260" height="130" fill="url(#sweep)"/></g>
+  <line class="rule" x1="62" y1="196" x2="682" y2="196" stroke="#7a9ebf" stroke-width="6"/>
+  <text x="60" y="246" class="tag t1">Planeje com intenção.</text>
+  <text x="60" y="246" class="tag t2">Execute com consistência.</text>
+  <text x="60" y="246" class="tag t3">Registre sua evolução.</text>
+  <text x="60" y="288" class="mono">Java 25 · Spring Boot 4.2 · React 19 · PostgreSQL 18</text>
+  <g transform="translate(760 112)">
+    <text x="0" y="-20" class="mono">XP</text>
+    <rect x="0" y="0" width="380" height="14" fill="#14171a" stroke="#2a3036"/>
+    <rect class="bar" x="0" y="0" width="380" height="14" fill="#7a9ebf"/>
+    <text x="0" y="52" class="mono">nível 1 → 2: 100 XP</text>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 230" role="img" aria-label="Patentes do IRON.LOG: Base, Ferro, Aço, Titânio e Tungstênio, com o XP total necessário em cada uma">
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; text-anchor: middle; }
+    .name { font-size: 26px; font-weight: 700; fill: #f2f4f5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; fill: #9aa4ad; }
+    .track { fill: #14171a; stroke: #2a3036; }
+    .fill { fill: #7a9ebf; transform-box: fill-box; transform-origin: left; animation: climb 10s ease-in-out infinite; }
+    @keyframes climb { 0% { transform: scaleX(0); } 80%, 94% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+    .dot { fill: #000; stroke: #2a3036; stroke-width: 4; animation: lit 10s infinite; }
+    .d1 { animation-delay: 0s; } .d2 { animation-delay: 1.6s; } .d3 { animation-delay: 3.2s; } .d4 { animation-delay: 4.8s; } .d5 { animation-delay: 6.4s; }
+    @keyframes lit { 0% { fill: #000; stroke: #2a3036; } 4%, 94% { fill: #f2f4f5; stroke: #7a9ebf; } 100% { fill: #000; stroke: #2a3036; } }
+    @media (prefers-reduced-motion: reduce) { .fill, .dot { animation: none; } .dot { fill: #f2f4f5; stroke: #7a9ebf; } }
+  </style>
+  <rect width="1200" height="230" fill="#000"/>
+  <rect class="track" x="100" y="96" width="1000" height="14" rx="2"/>
+  <rect class="fill" x="100" y="96" width="1000" height="14" rx="2"/>
+  <g>
+    <circle class="dot d1" cx="100" cy="103" r="14"/>
+    <circle class="dot d2" cx="350" cy="103" r="14"/>
+    <circle class="dot d3" cx="600" cy="103" r="14"/>
+    <circle class="dot d4" cx="850" cy="103" r="14"/>
+    <circle class="dot d5" cx="1100" cy="103" r="14"/>
+  </g>
+  <text x="100" y="60" class="name">Base</text><text x="100" y="158" class="mono">nível 1</text><text x="100" y="182" class="mono">0 XP</text>
+  <text x="350" y="60" class="name">Ferro</text><text x="350" y="158" class="mono">nível 5</text><text x="350" y="182" class="mono">700 XP</text>
+  <text x="600" y="60" class="name">Aço</text><text x="600" y="158" class="mono">nível 10</text><text x="600" y="182" class="mono">2.700 XP</text>
+  <text x="850" y="60" class="name">Titânio</text><text x="850" y="158" class="mono">nível 20</text><text x="850" y="182" class="mono">10.450 XP</text>
+  <text x="1100" y="60" class="name">Tungstênio</text><text x="1100" y="158" class="mono">nível 35</text><text x="1100" y="182" class="mono">31.450 XP</text>
+</svg>

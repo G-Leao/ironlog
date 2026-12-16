@@ -1,7 +1,6 @@
+<div align="center">
 
- <div align="center">
-
-# IRON.LOG
+<img src="docs/banner.svg" alt="IRON.LOG: planeje com intenção, execute com consistência, registre sua evolução" width="100%">
 
 ### Disciplina não é intenção. É registro, consistência e evolução.
 
@@ -15,7 +14,12 @@
 
 </div>
 
----
+<!-- Quando tiver, grave um GIF curto do app (criar missão, registrar um treino, ver o XP subir)
+     e salve em docs/demo.gif. Depois, apague esta linha e remova as marcas de comentário abaixo.
+<p align="center"><img src="docs/demo.gif" alt="Demonstração do IRON.LOG" width="80%"></p>
+-->
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Sobre o projeto
 
@@ -26,6 +30,23 @@ Em vez de tratar cada treino ou tarefa como um evento isolado, o sistema organiz
 O objetivo não é recompensar atividade a qualquer custo. O sistema possui regras para limitar ganhos, impedir duplicidades e permitir a correção de registros sem transformar a progressão em uma contagem arbitrária.
 
 > **Planeje com intenção. Execute com consistência. Registre sua evolução.**
+
+## Status do projeto
+
+O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depois de validada com testes.
+
+| Etapa | Entrega | Situação |
+|---|---|---|
+| 1 | Planejamento e arquitetura | Concluída |
+| 2 | Fundação: conta, login, perfil, disponibilidade, interface responsiva | Concluída |
+| 3 | Motor de XP e níveis | Concluída |
+| 4 | Missões e sugestões do sistema | Concluída |
+| 5 | Treinos, recordes e avaliações físicas | Concluída |
+| 6 | Desafios com progresso automático | Concluída |
+| 7 | Dashboard e analytics | Planejada |
+| 8 | Segurança, performance e documentação final | Planejada |
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Funcionalidades
 
@@ -39,21 +60,35 @@ O objetivo não é recompensar atividade a qualquer custo. O sistema possui regr
 
 ### Missões e planejamento
 - Criação e edição de missões pessoais.
-- Categorias para calistenia, musculação, corrida, judô, mobilidade, atividades personalizadas, tarefas pessoais e descanso.
+- Categorias para calistenia, musculação, corrida, judô, mobilidade, atividades personalizadas, objetivos pessoais e descanso.
 - Definição de dificuldade, data planejada e prazo.
 - Ciclo de status: pendente, em andamento, concluída, cancelada ou perdida.
 - Histórico de alterações da missão.
-- Sugestões automáticas com base na disponibilidade semanal.
+- Sugestões automáticas com base na disponibilidade semanal, com o motivo de cada sugestão.
 - Aceitar ou dispensar sugestões sem gerar missões duplicadas.
+- Teto de dificuldade calculado a partir do histórico recente.
 
 ### Registro de atividades
 - **Calistenia e musculação:** exercícios, séries, repetições, carga e duração.
 - **Corrida:** distância, duração e ritmo calculado.
-- **Judô:** tipo de atividade, técnicas e rounds de randori.
+- **Judô:** tipo de atividade, técnicas e rodadas de randori.
 - **Mobilidade e atividades personalizadas.**
+- Validação de plausibilidade, como ritmo impossível ou treino no futuro.
 - Associação entre uma sessão de treino e uma missão.
-- Histórico das sessões registradas.
+- Histórico das sessões, com comparação em relação ao treino anterior da mesma modalidade.
 - Correção de sessões com reversão do XP e reabertura da missão vinculada, quando aplicável.
+
+### Desafios
+- Desafios pessoais com meta mensurável e prazo de até 90 dias: distância de corrida, quantidade de treinos ou repetições de um exercício.
+- Progresso calculado automaticamente a partir dos treinos válidos, sem campo editável.
+- Recompensa única, limitada pelo tamanho da meta e pelo histórico do usuário.
+- Se um treino que cumpria a meta é corrigido, o desafio é reavaliado e o XP, estornado.
+
+### Recordes e indicadores físicos
+- Recordes pessoais calculados a partir dos treinos válidos: corrida mais longa, melhor ritmo, carga máxima e repetições máximas por exercício.
+- Avaliações físicas registradas pelo próprio usuário: barras fixas, 5 km, 400 m e sentar e alcançar.
+- Evolução de cada indicador em relação à primeira avaliação.
+- Os indicadores vêm apenas de avaliações. O XP não altera nenhum deles.
 
 ### Rotina e disponibilidade
 - Configuração dos sete dias da semana.
@@ -66,11 +101,16 @@ O objetivo não é recompensar atividade a qualquer custo. O sistema possui regr
 - Sessões persistidas no banco de dados.
 - Senhas protegidas com Argon2.
 - Limitação de tentativas de login.
-- Fluxo de redefinição de senha por token com expiração.
+- Redefinição de senha por link de uso único, com expiração de 30 minutos. Ao redefinir, as sessões abertas são encerradas.
+- Foto de perfil recortada e recodificada, sem metadados da imagem original.
 - Isolamento dos dados por usuário.
 - Validação de entradas na API.
 
----
+### Interface
+- Layout responsivo, com navegação inferior no celular.
+- Manifest e ícones para instalação como aplicativo.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Sistema de progressão
 
@@ -80,7 +120,7 @@ Toda concessão de XP passa pelo `ProgressionService`, responsável por aplicar 
 
 O fluxo considera:
 
-1. **Validação temporal:** registros futuros não geram XP; atividades antigas fora da janela permitida também são recusadas.
+1. **Validação temporal:** registros futuros não geram XP. Atividades fora da janela de 72 horas continuam registradas, mas não geram XP.
 2. **Serialização por usuário:** o perfil é bloqueado com `SELECT ... FOR UPDATE` antes da verificação de duplicidade.
 3. **Idempotência:** a mesma origem não pode conceder XP repetidamente.
 4. **Limites diários:** cada categoria possui seu próprio limite de concessões.
@@ -91,17 +131,19 @@ Esse desenho reduz condições de corrida, evita recompensas duplicadas em requi
 
 ### Patentes
 
-| Nível | Patente |
-|:---:|---|
-| 1–4 | Base |
-| 5–9 | Ferro |
-| 10–19 | Aço |
-| 20–34 | Titânio |
-| 35+ | Tungstênio |
+<img src="docs/ranks.svg" alt="Patentes: Base (nível 1, 0 XP), Ferro (nível 5, 700 XP), Aço (nível 10, 2.700 XP), Titânio (nível 20, 10.450 XP) e Tungstênio (nível 35, 31.450 XP)" width="100%">
 
-A experiência necessária para cada nível é calculada por uma regra progressiva implementada no backend.
+| Nível | Patente | XP total para entrar |
+|:---:|---|---:|
+| 1–4 | Base | 0 |
+| 5–9 | Ferro | 700 |
+| 10–19 | Aço | 2.700 |
+| 20–34 | Titânio | 10.450 |
+| 35+ | Tungstênio | 31.450 |
 
----
+A experiência total para chegar ao nível *n* é `25 × (n − 1) × (n + 2)`, calculada no backend.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Arquitetura
 
@@ -116,10 +158,12 @@ flowchart TD
     DOMAIN --> PROG[ProgressionService]
     DOMAIN --> MISS[Missões e planejamento]
     DOMAIN --> TRAIN[Registro de atividades]
+    DOMAIN --> ASSESS[Avaliações físicas]
     AUTH --> DB[(PostgreSQL)]
     PROG --> DB
     MISS --> DB
     TRAIN --> DB
+    ASSESS --> DB
 ```
 
 ### Backend
@@ -133,7 +177,9 @@ backend/src/main/java/dev/ironlog/
 ├── planning/       # Disponibilidade semanal
 ├── player/         # Perfil do jogador
 ├── progression/    # XP, níveis, patentes e regras
-├── training/       # Registro e histórico de atividades
+├── training/       # Registro, histórico e recordes
+├── assessment/     # Avaliações físicas
+├── challenges/     # Desafios com progresso automático
 └── shared/         # Tratamento compartilhado de erros
 ```
 
@@ -144,11 +190,13 @@ frontend/src/
 ├── Auth.tsx
 ├── Home.tsx
 ├── Missions.tsx
-├── Profile.tsx
-├── Shell.tsx
 ├── Suggestions.tsx
 ├── Training.tsx
+├── Challenges.tsx
 ├── Week.tsx
+├── Profile.tsx
+├── Indicators.tsx
+├── Shell.tsx
 ├── api.ts
 └── app.module.css
 ```
@@ -167,10 +215,12 @@ backend/src/main/resources/db/migration/
 ├── V4__xp.sql
 ├── V5__missions.sql
 ├── V6__suggestions.sql
-└── V7__training.sql
+├── V7__training.sql
+├── V8__assessments.sql
+└── V9__challenges.sql
 ```
 
----
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Stack tecnológica
 
@@ -178,7 +228,7 @@ backend/src/main/resources/db/migration/
 |---|---|
 | Frontend | React 19, TypeScript 7, Vite 8 |
 | Interface e formulários | CSS Modules, React Hook Form, Zod |
-| Dados no frontend | TanStack Query |
+| Dados e rotas no frontend | TanStack Query, React Router |
 | Backend | Java 25, Spring Boot 4.2 |
 | API | Spring MVC, Bean Validation |
 | Segurança | Spring Security, Argon2, sessões JDBC |
@@ -189,7 +239,7 @@ backend/src/main/resources/db/migration/
 | Testes | JUnit, Spring Boot Test, Testcontainers |
 | CI | GitHub Actions |
 
----
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Executando localmente
 
@@ -204,7 +254,7 @@ backend/src/main/resources/db/migration/
 ### 1. Clone o repositório
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/G-Leao/ironlog.git
 cd ironlog
 ```
 
@@ -218,8 +268,6 @@ docker compose up -d db
 
 O banco ficará disponível localmente em `localhost:5440`.
 
-Configuração padrão do ambiente de desenvolvimento:
-
 | Variável | Valor |
 |---|---|
 | Database | `ironlog` |
@@ -227,24 +275,31 @@ Configuração padrão do ambiente de desenvolvimento:
 | Password | `ironlog-local` |
 | Port | `5440` |
 
-### 3. Inicie o backend
+### 3. (Opcional) Inicie um servidor de e-mail de teste
 
-Em um terminal:
+Para testar a redefinição de senha, o [Mailpit](https://github.com/axllent/mailpit) recebe os e-mails localmente. A interface fica em `http://localhost:8025`.
+
+```bash
+docker run -d --name ironlog-mail -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+### 4. Inicie o backend
+
+O cookie de sessão é `Secure` por padrão. Para rodar em HTTP local, desative isso apenas em desenvolvimento.
 
 ```bash
 cd backend
-mvn spring-boot:run
+
+# Linux e macOS
+COOKIE_SECURE=false mvn spring-boot:run
+
+# Windows (PowerShell)
+$env:COOKIE_SECURE="false"; mvn spring-boot:run
 ```
 
-A API ficará disponível em:
+A API ficará disponível em `http://localhost:8080`. As migrations do Flyway são aplicadas na inicialização.
 
-```text
-http://localhost:8080
-```
-
-As migrations do Flyway são aplicadas na inicialização.
-
-### 4. Inicie o frontend
+### 5. Inicie o frontend
 
 Em outro terminal:
 
@@ -254,87 +309,77 @@ npm ci
 npm run dev
 ```
 
-A aplicação ficará disponível em:
+A aplicação ficará disponível em `http://localhost:5173`. O Vite encaminha as requisições `/api` para o backend em `localhost:8080`.
 
-```text
-http://localhost:5173
-```
-
-O Vite encaminha as requisições `/api` para o backend em `localhost:8080`.
-
-### 5. Build do frontend
+### 6. Verificações
 
 ```bash
-npm run build
-```
-
-### 6. Verificação do backend
-
-Na raiz do projeto:
-
-```bash
+# Backend (precisa do Docker aberto, os testes sobem um PostgreSQL próprio)
 mvn -f backend/pom.xml verify
-```
 
----
+# Frontend
+cd frontend && npm run build
+```
 
 ## Configuração de ambiente
 
-O backend aceita configuração por variáveis de ambiente. Os valores abaixo são defaults de desenvolvimento definidos pela aplicação:
+O backend aceita configuração por variáveis de ambiente. Os valores padrão são de desenvolvimento:
 
 | Variável | Finalidade |
 |---|---|
-| `DB_URL` | URL JDBC do PostgreSQL |
-| `DB_USER` | Usuário do banco |
-| `DB_PASSWORD` | Senha do banco |
-| `COOKIE_SECURE` | Define o atributo Secure do cookie de sessão |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexão com o PostgreSQL |
+| `COOKIE_SECURE` | Atributo `Secure` do cookie de sessão (padrão: `true`) |
 | `APP_URL` | URL pública usada nos links de redefinição de senha |
 | `MAIL_FROM` | Remetente dos e-mails de redefinição |
+| `SMTP_HOST`, `SMTP_PORT` | Servidor de e-mail |
+| `SMTP_USER`, `SMTP_PASSWORD` | Credenciais do servidor de e-mail |
+| `SMTP_AUTH`, `SMTP_TLS` | Autenticação e STARTTLS do servidor de e-mail |
 
-Para redefinição de senha por e-mail, configure também as propriedades SMTP reconhecidas pelo Spring Boot, como `spring.mail.host`, `spring.mail.port`, `spring.mail.username` e `spring.mail.password`.
+**Importante:** as credenciais do Docker Compose são exclusivamente para desenvolvimento local. Em produção, use credenciais fortes, segredos externos e HTTPS, com `COOKIE_SECURE` ativo.
 
-**Importante:** as credenciais presentes no Docker Compose são exclusivamente para desenvolvimento local. Em produção, utilize credenciais fortes, segredos externos e HTTPS. Configure `COOKIE_SECURE` de acordo com o ambiente publicado.
-
----
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Testes e integração contínua
 
-O projeto possui testes de backend cobrindo áreas importantes do domínio, incluindo:
+Os testes de backend rodam contra um PostgreSQL real, iniciado por Testcontainers, e cobrem áreas importantes do domínio:
 
 - Isolamento de autenticação e dados entre usuários.
 - Regras e transições de missões.
 - Planejamento e perfil.
-- Progressão e concessão de XP.
+- Progressão e concessão de XP, inclusive requisições simultâneas.
 - Redefinição de senha e foto.
-- Sugestões automáticas.
+- Sugestões automáticas e teto de dificuldade.
 - Registro e correção de atividades.
+- Recordes e avaliações físicas.
 
 O GitHub Actions executa verificações independentes para backend e frontend a cada `push` e `pull_request`:
 
-- Backend: `mvn verify`, utilizando Java 25.
+- Backend: `mvn verify`, com Java 25.
 - Frontend: instalação limpa com `npm ci` e compilação com `npm run build`.
-
----
 
 ## Princípios de engenharia
 
-Algumas decisões importantes orientam o desenvolvimento do IRON.LOG:
-
-- **Regras críticas no backend:** a interface não é responsável por decidir quanto XP um usuário recebe.
-- **Consistência transacional:** alterações relacionadas a missões, atividades e progressão devem preservar a integridade dos dados.
-- **Concorrência considerada:** operações sensíveis utilizam bloqueios no banco para evitar que requisições simultâneas violem as regras.
+- **Regras críticas no backend:** a interface não decide quanto XP um usuário recebe.
+- **Consistência transacional:** alterações relacionadas a missões, atividades e progressão preservam a integridade dos dados.
+- **Concorrência considerada:** operações sensíveis usam bloqueios no banco para impedir que requisições simultâneas violem as regras.
 - **Histórico rastreável:** correções são registradas por transações de reversão e histórico de alterações.
 - **Validação em múltiplas camadas:** dados são validados na entrada da API e protegidos pelas regras de domínio.
 - **Evolução controlada:** migrations versionadas mantêm o schema explícito.
-- **Isolamento por usuário:** operações consultam e alteram dados dentro do contexto autenticado.
+- **Isolamento por usuário:** toda consulta e alteração acontece dentro do contexto autenticado.
 
----
+## Limitações conhecidas
+
+- Os registros de treino são autodeclarados. O sistema barra valores impossíveis e limita ganhos, mas não prova que o treino aconteceu.
+- A limitação de tentativas de login fica em memória: vale para uma única instância do servidor e zera ao reiniciar.
+- A foto de perfil não preserva a orientação gravada pela câmera, então fotos de celular podem ficar giradas.
+- Ainda não há testes automatizados no frontend.
+- Não há modo offline.
 
 ## Roadmap
 
-Espaço reservado para evoluções futuras do produto. As próximas entregas devem ser documentadas conforme forem implementadas, sem confundir planejamento com funcionalidades já disponíveis.
-
----
+- Dashboard e gráficos de evolução.
+- Indicador de consistência.
+- Mensagens contextuais do sistema.
 
 ## Autor
 
@@ -344,8 +389,6 @@ Estudante de Engenharia de Software e desenvolvedor com foco em construir aplica
 
 - GitHub: [@G-Leao](https://github.com/G-Leao)
 - LinkedIn: [Gustavo Leão](https://linkedin.com/in/Gustavo-leaodev)
-
----
 
 <div align="center">
 
