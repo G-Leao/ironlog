@@ -38,6 +38,8 @@ class TrainingController {
 
     @GetMapping List<Session> list(Principal p) { return training.list(user(p).getId()); }
 
+    @GetMapping("/records") List<Best> records(Principal p) { return training.records(user(p).getId()); }
+
     @PostMapping("/{id}/void") @ResponseStatus(HttpStatus.NO_CONTENT)
     void voidSession(@PathVariable UUID id, Principal p) { var u = user(p); training.voidSession(u.getId(), zone(u), id); }
 

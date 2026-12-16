@@ -19,7 +19,9 @@ class TrainingService {
     record JudoIn(String type, String techniques, Integer randoriRounds) {}
     record Form(Modality modality, Instant performedAt, int durationSeconds, String notes, UUID missionId,
                 Integer distanceMeters, List<SetIn> sets, JudoIn judo) {}
-    record Result(UUID id, int xp) {}
+    record NewRecord(String metric, String subject, double value) {}
+    record Best(String metric, String subject, double value) {}
+    record Result(UUID id, int xp, List<NewRecord> records) {}
     record Session(UUID id, Modality modality, Instant performedAt, int durationSeconds, Integer distanceMeters,
                    Integer paceSecondsPerKm, String judoType, String techniques, Integer randoriRounds, String notes,
                    int xpAwarded, boolean voided, UUID missionId, List<SetIn> sets) {}
@@ -61,7 +63,50 @@ class TrainingService {
             ? missions.completeBySession(user, zone, f.missionId(), f.modality().name(), id, date, grant)
             : grant.apply(f.durationSeconds() >= 1200 ? Difficulty.MODERATE : Difficulty.EASY);
         db.sql("update training_session set xp_awarded = ? where id = ?").params(xp, id).update();
-        return new Result(id, xp);
+        return new Result(id, xp, newRecords(user, id, f));
+    }
+
+    /** Recordes atuais, calculados dos treinos válidos: corrigir um treino ajusta os recordes sozinho. */
+    @Transactional(readOnly = true)
+    List<Best> records(UUID user) {
+        var out = new ArrayList<Best>();
+        best("select max(distance_m) from training_session where user_id = ? and modality = 'RUNNING' and voided_at is null", user)
+            .ifPresent(v -> out.add(new Best("RUN_LONGEST", "corrida", v.doubleValue())));
+        best("select min(duration_s * 1000.0 / distance_m) from training_session where user_id = ? and modality = 'RUNNING' and distance_m >= 3000 and voided_at is null", user)
+            .ifPresent(v -> out.add(new Best("RUN_BEST_PACE", "corrida", v.doubleValue())));
+        for (var q : List.of(new String[] { "MAX_LOAD", "e.load_kg > 0", "e.load_kg" },
+                             new String[] { "MAX_REPS", "(e.load_kg is null or e.load_kg = 0) and e.reps is not null", "e.reps" })) {
+            db.sql("select lower(trim(e.exercise)), max(" + q[2] + ") from exercise_set e join training_session s on s.id = e.session_id "
+                    + "where s.user_id = ? and s.voided_at is null and " + q[1] + " group by 1 order by 1")
+                .param(user).query((rs, i) -> new Best(q[0], rs.getString(1), rs.getBigDecimal(2).doubleValue())).list().forEach(out::add);
+        }
+        return out;
+    }
+
+    // Só conta como recorde superar uma marca anterior, não a primeira marca.
+    private List<NewRecord> newRecords(UUID user, UUID id, Form f) {
+        var out = new ArrayList<NewRecord>();
+        if (f.modality() == Modality.RUNNING) {
+            int d = f.distanceMeters();
+            best("select max(distance_m) from training_session where user_id = ? and modality = 'RUNNING' and voided_at is null and id <> ?", user, id)
+                .filter(prev -> d > prev.doubleValue()).ifPresent(p -> out.add(new NewRecord("RUN_LONGEST", "corrida", d)));
+            double pace = f.durationSeconds() * 1000.0 / d;
+            if (d >= 3000) best("select min(duration_s * 1000.0 / distance_m) from training_session where user_id = ? and modality = 'RUNNING' and distance_m >= 3000 and voided_at is null and id <> ?", user, id)
+                .filter(prev -> pace < prev.doubleValue()).ifPresent(p -> out.add(new NewRecord("RUN_BEST_PACE", "corrida", pace)));
+        }
+        for (var q : List.of(new String[] { "MAX_LOAD", "e.load_kg > 0", "e.load_kg" },
+                             new String[] { "MAX_REPS", "(e.load_kg is null or e.load_kg = 0) and e.reps is not null", "e.reps" })) {
+            db.sql("select lower(trim(e.exercise)), max(" + q[2] + ") from exercise_set e where e.session_id = ? and " + q[1] + " group by 1")
+                .param(id).query((rs, i) -> new Best(q[0], rs.getString(1), rs.getBigDecimal(2).doubleValue())).list().forEach(now -> {
+                    best("select max(" + q[2] + ") from exercise_set e join training_session s on s.id = e.session_id where s.user_id = ? and s.voided_at is null and s.id <> ? and lower(trim(e.exercise)) = ? and " + q[1], user, id, now.subject())
+                        .filter(prev -> now.value() > prev.doubleValue()).ifPresent(p -> out.add(new NewRecord(now.metric(), now.subject(), now.value())));
+                });
+        }
+        return out;
+    }
+
+    private Optional<BigDecimal> best(String sql, Object... params) {
+        return db.sql(sql).params(params).query((rs, i) -> Optional.ofNullable(rs.getBigDecimal(1))).single();
     }
 
     @Transactional

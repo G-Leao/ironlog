@@ -9,13 +9,24 @@ type Session = { id: string; modality: string; performedAt: string; durationSeco
   notes: string; xpAwarded: number; voided: boolean; sets: { exercise: string; reps: number | null; loadKg: number | null }[] }
 type Mission = { id: string; title: string; category: string; status: string; plannedDate: string; dueDate: string }
 
-const pace = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`
+type Best = { metric: string; subject: string; value: number }
+const metricName: Record<string, string> = { RUN_LONGEST: 'Corrida mais longa', RUN_BEST_PACE: 'Melhor ritmo (3 km ou mais)', MAX_LOAD: 'Carga máxima', MAX_REPS: 'Máximo de repetições sem carga' }
+const pace = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, '0')}/km`
+const bestText = (b: Best) => b.metric === 'RUN_LONGEST' ? `${(b.value / 1000).toFixed(2)} km` : b.metric === 'RUN_BEST_PACE' ? pace(b.value) : b.metric === 'MAX_LOAD' ? `${b.value} kg` : `${b.value} reps`
+const volume = (t: Session) => t.sets.reduce((sum, x) => sum + (x.reps ?? 0) * (x.loadKg ?? 1), 0)
+const compare = (t: Session, prev?: Session) => {
+  if (!prev) return ''
+  if (t.paceSecondsPerKm && prev.paceSecondsPerKm) { const d = t.paceSecondsPerKm - prev.paceSecondsPerKm; return d === 0 ? ' Mesmo ritmo do treino anterior.' : ` Ritmo ${Math.abs(d)} s/km ${d < 0 ? 'mais rápido' : 'mais lento'} que o anterior.` }
+  if (t.sets.length && prev.sets.length) { const d = Math.round(volume(t) - volume(prev)); return d === 0 ? ' Mesmo volume do treino anterior.' : ` Volume ${Math.abs(d)} ${d > 0 ? 'acima' : 'abaixo'} do treino anterior.` }
+  return ''
+}
 const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
 const blankSet = (): SetRow => ({ exercise: '', reps: '', loadKg: '' })
 
 export function Training() {
   const history = useQuery({ queryKey: ['training'], queryFn: () => api<Session[]>('/api/training') })
   const missions = useQuery({ queryKey: ['missions'], queryFn: () => api<Mission[]>('/api/missions') })
+  const records = useQuery({ queryKey: ['records'], queryFn: () => api<Best[]>('/api/training/records') })
   const client = useQueryClient()
   const [modality, setModality] = useState('RUNNING')
   const [when, setWhen] = useState(localNow())
@@ -34,7 +45,7 @@ export function Training() {
   const options = missions.data?.filter(m => (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
     && (m.category === modality || m.category === 'CUSTOM')) ?? []
 
-  const refresh = () => Promise.all(['training', 'missions', 'progression', 'me'].map(k => client.invalidateQueries({ queryKey: [k] })))
+  const refresh = () => Promise.all(['training', 'records', 'missions', 'progression', 'me'].map(k => client.invalidateQueries({ queryKey: [k] })))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -42,13 +53,13 @@ export function Training() {
     if (!duration || duration < 300) return setMessage('Informe a duração (mínimo de 5 minutos).')
     setBusy(true); setMessage('')
     try {
-      const r = await api<{ xp: number }>('/api/training', 'POST', {
+      const r = await api<{ xp: number; records: unknown[] }>('/api/training', 'POST', {
         modality, performedAt: new Date(when).toISOString(), durationSeconds: duration, notes, missionId: missionId || null,
         distanceMeters: modality === 'RUNNING' ? Math.round(Number(km) * 1000) : null,
         sets: strength ? sets.filter(x => x.exercise.trim()).map(x => ({ exercise: x.exercise, reps: x.reps ? Number(x.reps) : null, loadKg: x.loadKg ? Number(x.loadKg) : null })) : null,
         judo: modality === 'JUDO' ? { type: judoType, techniques, randoriRounds: rounds ? Number(rounds) : null } : null,
       })
-      setMessage(`Treino registrado. +${r.xp} XP.`)
+      setMessage(`Treino registrado. +${r.xp} XP.${r.records.length ? ' Novo recorde registrado. Sua evolução agora tem uma referência mensurável.' : ''}`)
       setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
     } catch (err) {
       setMessage(err instanceof ApiError && err.status === 409 ? 'Essa missão não pode ser vinculada a este treino.'
@@ -70,6 +81,7 @@ export function Training() {
   return (
     <>
       <h1>Treinos</h1>
+      {!!records.data?.length && <section><h2>Recordes</h2>{records.data.map(b => <div key={b.metric + b.subject}>{metricName[b.metric]}{b.metric.startsWith('MAX') && `, ${b.subject}`}: <b>{bestText(b)}</b></div>)}</section>}
       <form className={s.panel} onSubmit={submit}>
         <label>Modalidade<select value={modality} onChange={e => { setModality(e.target.value); setMissionId('') }}>
           {Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
@@ -100,13 +112,13 @@ export function Training() {
       <p role="status">{message}</p>
       {history.isError && <p>Não foi possível carregar o histórico.</p>}
       {history.data?.length === 0 && <p className={s.muted}>Nenhum treino registrado.</p>}
-      {history.data?.map(t => (
+      {history.data?.map((t, i) => (
         <article key={t.id} className={s.day} style={t.voided ? { opacity: .5 } : undefined}>
           <div className={s.grow}>
             <b>{activityNames[t.modality]}</b>{t.voided && ' (corrigido)'}
             <div className={s.muted}>{new Date(t.performedAt).toLocaleString('pt-BR')}, {Math.round(t.durationSeconds / 60)} min
               {t.distanceMeters && `, ${(t.distanceMeters / 1000).toFixed(2)} km, ${pace(t.paceSecondsPerKm!)}`}
-              {!t.voided && `, +${t.xpAwarded} XP`}</div>
+              {!t.voided && `, +${t.xpAwarded} XP`}.{!t.voided && compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality))}</div>
             {t.sets.map((x, i) => <div key={i}>{x.exercise}{x.reps && `, ${x.reps} reps`}{x.loadKg != null && `, ${x.loadKg} kg`}</div>)}
             {t.judoType && <div>{t.judoType}{t.techniques && `, ${t.techniques}`}{t.randoriRounds != null && `, ${t.randoriRounds} rodadas`}</div>}
             {t.notes && <div>{t.notes}</div>}
