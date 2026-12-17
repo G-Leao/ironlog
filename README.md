@@ -14,8 +14,7 @@
 
 </div>
 
-<!-- Quando tiver, grave um GIF curto do app (criar missão, registrar um treino, ver o XP subir)
-     e salve em docs/demo.gif. Depois, apague esta linha e remova as marcas de comentário abaixo.
+<!-- 
 <p align="center"><img src="docs/demo.gif" alt="Demonstração do IRON.LOG" width="80%"></p>
 -->
 
