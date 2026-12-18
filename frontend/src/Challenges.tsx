@@ -9,7 +9,35 @@ type Challenge = { id: string; name: string; description: string; metric: string
 const statuses: Record<string, string> = { ACTIVE: 'Ativo', COMPLETED: 'Concluído', FAILED: 'Não concluído', CANCELLED: 'Cancelado' }
 const difficulties: Record<string, string> = { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard', ELITE: 'Elite', EXTREME: 'Extreme' }
 const br = (d: string) => d.split('-').reverse().join('/')
-const amount = (c: Challenge, v: number) => c.metric === 'RUN_DISTANCE' ? `${(v / 1000).toFixed(1)} km` : `${v} ${c.unit}`
+const amount = (c: Challenge, v: number) => c.metric === 'RUN_DISTANCE' ? `${(v / 1000).toFixed(1)} km` : c.metric === 'CONSISTENCY' ? `${v}%` : c.metric === 'PR_BEAT' ? (v ? 'recorde batido' : 'recorde não batido') : `${v} ${c.unit}`
+type Suggestion = { kind: string; name: string; reason: string; target: number; startsAt: string; endsAt: string; difficulty: string }
+
+function ChallengeSuggestions() {
+  const list = useQuery({ queryKey: ['challenge-suggestions'], queryFn: () => api<Suggestion[]>('/api/challenges/suggestions') })
+  const client = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const act = async (x: Suggestion, action: 'accept' | 'dismiss') => {
+    setBusy(true); setMessage('')
+    try { await api(`/api/challenges/suggestions/${x.kind}/${action}`, 'POST') }
+    catch { setMessage('Não foi possível concluir. A sugestão pode já ter sido tratada.') }
+    finally { await Promise.all(['challenge-suggestions', 'challenges'].map(k => client.invalidateQueries({ queryKey: [k] }))); setBusy(false) }
+  }
+  if (!list.data?.length) return null
+  return (
+    <section>
+      <h2>Sugestões do sistema</h2>
+      {list.data.map(x => (
+        <article key={x.kind} className={s.day}>
+          <div className={s.grow}><b>{x.name}</b><div className={s.muted}>{x.reason}</div><div className={s.muted}>{br(x.startsAt)} a {br(x.endsAt)}, {difficulties[x.difficulty]}</div></div>
+          <button className={s.primary} disabled={busy} onClick={() => act(x, 'accept')}>Aceitar</button>
+          <button className={s.quiet} disabled={busy} onClick={() => act(x, 'dismiss')}>Recusar</button>
+        </article>
+      ))}
+      <p role="status">{message}</p>
+    </section>
+  )
+}
 
 export function Challenges() {
   const me = useOutletContext<Me>()
@@ -26,15 +54,15 @@ export function Challenges() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const refresh = () => client.invalidateQueries({ queryKey: ['challenges'] })
+  const refresh = () => Promise.all(['challenges', 'challenge-suggestions'].map(k => client.invalidateQueries({ queryKey: [k] })))
   const create = async (e: FormEvent) => {
     e.preventDefault()
     const value = Number(target.replace(',', '.'))
-    if (!name.trim() || !(value > 0)) return setMessage('Informe o nome e uma meta válida.')
+    if (!name.trim() || (metric !== 'PR_BEAT' && !(value > 0))) return setMessage('Informe o nome e uma meta válida.')
     setBusy(true); setMessage('')
     try {
       await api('/api/challenges', 'POST', { name, metric, subject: subject || null, startsAt, endsAt, difficulty,
-        target: Math.round(metric === 'RUN_DISTANCE' ? value * 1000 : value) })
+        target: metric === 'PR_BEAT' ? 1 : Math.round(metric === 'RUN_DISTANCE' ? value * 1000 : value) })
       setMessage('Um novo objetivo foi estabelecido. O prazo começou.')
       setName(''); setTarget(''); setSubject('')
     } catch { setMessage('Confira os dados: datas (até 90 dias, sem passado), meta e exercício.') }
@@ -49,16 +77,21 @@ export function Challenges() {
   return (
     <>
       <h1>Desafios</h1>
+      <ChallengeSuggestions />
       <form className={s.panel} onSubmit={create}>
         <label>Nome<input maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label>O que conta<select value={metric} onChange={e => { setMetric(e.target.value); setSubject('') }}>
+        <label>O que conta<select value={metric} onChange={e => { setMetric(e.target.value); setSubject(e.target.value === 'PR_BEAT' ? 'RUN_BEST_PACE' : '') }}>
           <option value="RUN_DISTANCE">Distância de corrida (km)</option>
           <option value="SESSIONS">Quantidade de treinos</option>
-          <option value="EXERCISE_REPS">Repetições de um exercício</option></select></label>
+          <option value="EXERCISE_REPS">Repetições de um exercício</option>
+          <option value="CONSISTENCY">Consistência mínima (%)</option>
+          <option value="PR_BEAT">Melhorar um recorde</option></select></label>
+        {metric === 'PR_BEAT' && <label>Recorde<select value={subject} onChange={e => setSubject(e.target.value)}>
+          <option value="RUN_BEST_PACE">Melhor ritmo (3 km ou mais)</option><option value="RUN_LONGEST">Corrida mais longa</option></select></label>}
         {metric === 'SESSIONS' && <label>Modalidade (opcional)<select value={subject} onChange={e => setSubject(e.target.value)}>
           <option value="">Qualquer</option>{Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
         {metric === 'EXERCISE_REPS' && <label>Exercício<input maxLength={80} placeholder="Ex.: barra fixa" value={subject} onChange={e => setSubject(e.target.value)} /></label>}
-        <label>Meta<input type="number" step="any" min="0" value={target} onChange={e => setTarget(e.target.value)} /></label>
+        {metric !== 'PR_BEAT' && <label>Meta{metric === 'CONSISTENCY' && ' (%, mínimo de 14 dias e 8 compromissos)'}<input type="number" step="any" min="0" value={target} onChange={e => setTarget(e.target.value)} /></label>}
         <label>Início<input type="date" min={today} value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
         <label>Fim<input type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
         <label>Dificuldade desejada<select value={difficulty} onChange={e => setDifficulty(e.target.value)}>

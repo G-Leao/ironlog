@@ -32,7 +32,7 @@ export function Missions() {
     } catch (e) {
       setMessage(e instanceof ApiError && e.status === 409 ? 'Essa ação não é permitida para a missão.' : 'Não foi possível concluir. Confira os dados.')
     } finally {
-      await Promise.all(['missions', 'progression', 'me'].map(k => client.invalidateQueries({ queryKey: [k] })))
+      await Promise.all(['missions', 'progression', 'me', 'consistency', 'challenges'].map(k => client.invalidateQueries({ queryKey: [k] })))
       setBusy(false)
     }
   }

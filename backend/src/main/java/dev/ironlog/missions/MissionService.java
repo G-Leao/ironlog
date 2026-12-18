@@ -119,6 +119,16 @@ class MissionService {
             });
     }
 
+    /** Consistência: missões cumpridas contra perdidas. Descanso e cancelamentos ficam fora do cálculo. */
+    @Transactional
+    MissionLinks.Commitments commitments(UUID user, ZoneId zone, LocalDate from, LocalDate to) {
+        expire(user, today(zone));
+        return db.sql("""
+                select count(*) filter (where status = 'COMPLETED'), count(*) filter (where status = 'MISSED')
+                from mission where user_id = ? and category <> 'REST' and planned_date between ? and ?""")
+            .params(user, from, to).query((rs, i) -> new MissionLinks.Commitments(rs.getInt(1), rs.getInt(2))).single();
+    }
+
     @Transactional(readOnly = true)
     List<Change> history(UUID user, UUID id) {
         return db.sql("""

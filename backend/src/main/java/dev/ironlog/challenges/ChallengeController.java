@@ -31,6 +31,22 @@ class ChallengeController {
         var u = user(p); return Map.of("id", challenges.create(u.getId(), zone(u), f.data()));
     }
 
+    record SuggestionView(String kind, String name, String reason, Metric metric, long target, LocalDate startsAt,
+                          LocalDate endsAt, Difficulty difficulty) {}
+
+    @GetMapping("/suggestions")
+    List<SuggestionView> suggestions(Principal p) {
+        var u = user(p);
+        return challenges.suggestions(u.getId(), zone(u)).stream().map(s -> new SuggestionView(s.kind(), s.data().name(), s.reason(),
+            s.data().metric(), s.data().target(), s.data().startsAt(), s.data().endsAt(), s.data().difficulty())).toList();
+    }
+
+    @PostMapping("/suggestions/{kind}/accept") @ResponseStatus(HttpStatus.CREATED)
+    void accept(@PathVariable String kind, Principal p) { var u = user(p); challenges.accept(u.getId(), zone(u), kind); }
+
+    @PostMapping("/suggestions/{kind}/dismiss") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void dismiss(@PathVariable String kind, Principal p) { var u = user(p); challenges.dismiss(u.getId(), zone(u), kind); }
+
     @PostMapping("/{id}/cancel") @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancel(@PathVariable UUID id, Principal p) { challenges.cancel(user(p).getId(), id); }
 
