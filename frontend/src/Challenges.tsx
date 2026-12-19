@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { activityNames, api, ApiError, type Me } from './api'
+import { notify } from './messages'
 import s from './app.module.css'
 
 type Challenge = { id: string; name: string; description: string; metric: string; subject: string | null; target: number
@@ -63,7 +64,8 @@ export function Challenges() {
     try {
       await api('/api/challenges', 'POST', { name, metric, subject: subject || null, startsAt, endsAt, difficulty,
         target: metric === 'PR_BEAT' ? 1 : Math.round(metric === 'RUN_DISTANCE' ? value * 1000 : value) })
-      setMessage('Um novo objetivo foi estabelecido. O prazo começou.')
+      setMessage('Desafio criado.')
+      notify('CHALLENGE_STARTED')
       setName(''); setTarget(''); setSubject('')
     } catch { setMessage('Confira os dados: datas (até 90 dias, sem passado), meta e exercício.') }
     finally { await refresh(); setBusy(false) }

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { activityNames, api, ApiError, type Me } from './api'
+import { notify } from './messages'
 import s from './app.module.css'
 import { Suggestions } from './Suggestions'
 
@@ -32,7 +33,7 @@ export function Missions() {
     } catch (e) {
       setMessage(e instanceof ApiError && e.status === 409 ? 'Essa ação não é permitida para a missão.' : 'Não foi possível concluir. Confira os dados.')
     } finally {
-      await Promise.all(['missions', 'progression', 'me', 'consistency', 'challenges'].map(k => client.invalidateQueries({ queryKey: [k] })))
+      await Promise.all(['missions', 'progression', 'me', 'consistency', 'challenges', 'analytics'].map(k => client.invalidateQueries({ queryKey: [k] })))
       setBusy(false)
     }
   }
@@ -48,7 +49,8 @@ export function Missions() {
   }
   const act = (m: Mission, action: string) => run(async () => {
     const r = await api<{ xp: number } | undefined>(`/api/missions/${m.id}/${action}`, 'POST')
-    return action === 'complete' ? `Compromisso cumprido. +${r?.xp ?? 0} XP.` : 'Missão atualizada.'
+    if (action === 'complete') notify('MISSION_COMPLETED')
+    return action === 'complete' ? `+${r?.xp ?? 0} XP.` : 'Missão atualizada.'
   })
   const field = (key: keyof typeof blank) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) })
 

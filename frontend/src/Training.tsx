@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { activityNames, api, ApiError } from './api'
+import { notify } from './messages'
 import s from './app.module.css'
 
 type SetRow = { exercise: string; reps: string; loadKg: string }
@@ -45,7 +46,7 @@ export function Training() {
   const options = missions.data?.filter(m => (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
     && (m.category === modality || m.category === 'CUSTOM')) ?? []
 
-  const refresh = () => Promise.all(['training', 'records', 'missions', 'progression', 'me', 'consistency', 'recovery', 'challenges'].map(k => client.invalidateQueries({ queryKey: [k] })))
+  const refresh = () => Promise.all(['training', 'records', 'missions', 'progression', 'me', 'consistency', 'recovery', 'challenges', 'analytics'].map(k => client.invalidateQueries({ queryKey: [k] })))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -59,7 +60,8 @@ export function Training() {
         sets: strength ? sets.filter(x => x.exercise.trim()).map(x => ({ exercise: x.exercise, reps: x.reps ? Number(x.reps) : null, loadKg: x.loadKg ? Number(x.loadKg) : null })) : null,
         judo: modality === 'JUDO' ? { type: judoType, techniques, randoriRounds: rounds ? Number(rounds) : null } : null,
       })
-      setMessage(`Treino registrado. +${r.xp} XP.${r.records.length ? ' Novo recorde registrado. Sua evolução agora tem uma referência mensurável.' : ''}`)
+      setMessage(`Treino registrado. +${r.xp} XP.`)
+      if (r.records.length) notify('NEW_RECORD')
       setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
     } catch (err) {
       setMessage(err instanceof ApiError && err.status === 409 ? 'Essa missão não pode ser vinculada a este treino.'
