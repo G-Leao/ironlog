@@ -6,7 +6,7 @@ import s from './app.module.css'
 type Test = { code: string; attribute: string; label: string; unit: string; lowerIsBetter: boolean }
 type Result = { test: Test; entries: { id: string; value: number; assessedAt: string }[]; first: number | null; latest: number | null; change: number | null }
 const attributes: Record<string, string> = { STRENGTH: 'Força', ENDURANCE: 'Resistência', SPEED: 'Velocidade', MOBILITY: 'Mobilidade' }
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`
+const clock = (sec: number) => { const r = Math.round(sec); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` }
 const show = (t: Test, v: number) => t.unit === 's' ? clock(v) : `${v} ${t.unit}`
 const parse = (t: Test, text: string) => {
   if (t.unit !== 's') return Number(text.replace(',', '.'))

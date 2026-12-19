@@ -7,6 +7,8 @@ import dev.ironlog.progression.ProgressionService.Reward;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class TrainingService {
+    private static final Logger log = LoggerFactory.getLogger(TrainingService.class);
     enum Modality { CALISTHENICS, STRENGTH, RUNNING, JUDO, MOBILITY, CUSTOM }
     record SetIn(String exercise, Integer reps, BigDecimal loadKg, Integer durationSeconds) {}
     record JudoIn(String type, String techniques, Integer randoriRounds) {}
@@ -122,6 +125,7 @@ class TrainingService {
         missions.reopenBySession(user, zone, id);
         progression.reverse(user, Category.ACTIVITY, id, "Registro corrigido");
         challenges.reconcile(user, zone);
+        log.info("training.voided user={} session={}", user, id);
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,8 @@ package dev.ironlog.progression;
 
 import java.time.*;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Único ponto do sistema que altera XP. */
 @Service
 public class ProgressionService {
+    private static final Logger log = LoggerFactory.getLogger(ProgressionService.class);
     private static final int RULE_VERSION = 1;
     private static final Duration LATE_LIMIT = Duration.ofHours(72);
 
@@ -58,6 +61,7 @@ public class ProgressionService {
         if (rows.size() != 1) return 0;
         int amount = (int) rows.getFirst()[0];
         record(userId, -amount, "REVERSAL", category, sourceId, (LocalDate) rows.getFirst()[2], reason);
+        log.info("xp.reversal user={} category={} amount={}", userId, category, amount);
         return amount;
     }
 

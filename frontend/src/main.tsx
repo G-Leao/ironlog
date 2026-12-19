@@ -1,16 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { lazy, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Auth } from './Auth'
-import { Challenges } from './Challenges'
 import { Home } from './Home'
-import { Missions } from './Missions'
-import { Training } from './Training'
-import { Profile } from './Profile'
-import { Progress } from './Progress'
 import { Shell } from './Shell'
-import { Week } from './Week'
+
+const Challenges = lazy(() => import('./Challenges').then(m => ({ default: m.Challenges })))
+const Missions = lazy(() => import('./Missions').then(m => ({ default: m.Missions })))
+const Training = lazy(() => import('./Training').then(m => ({ default: m.Training })))
+const Profile = lazy(() => import('./Profile').then(m => ({ default: m.Profile })))
+const Progress = lazy(() => import('./Progress').then(m => ({ default: m.Progress })))
+const Week = lazy(() => import('./Week').then(m => ({ default: m.Week })))
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 

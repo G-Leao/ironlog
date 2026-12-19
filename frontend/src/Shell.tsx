@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router'
 import { api, ApiError, type Me } from './api'
 import { notify } from './messages'
@@ -68,7 +68,7 @@ export function Shell() {
         </nav>
       </header>
       {banner && <p className={s.banner} role="status">{banner}</p>}
-      <main><Outlet context={me.data} /></main>
+      <main><Suspense fallback={<p className={s.state}>Carregando…</p>}><Outlet context={me.data} /></Suspense></main>
     </div>
   )
 }
