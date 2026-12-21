@@ -14,7 +14,8 @@
 
 </div>
 
-<!-- 
+<!-- Quando tiver, grave um GIF curto do app (criar missão, registrar um treino, ver o XP subir)
+     e salve em docs/demo.gif. Depois, apague esta linha e remova as marcas de comentário abaixo.
 <p align="center"><img src="docs/demo.gif" alt="Demonstração do IRON.LOG" width="80%"></p>
 -->
 
@@ -42,8 +43,8 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 | 4 | Missões e sugestões do sistema | Concluída |
 | 5 | Treinos, recordes e avaliações físicas | Concluída |
 | 6 | Desafios com progresso automático | Concluída |
-| 7 | Dashboard e analytics | Planejada |
-| 8 | Segurança, performance e documentação final | Planejada |
+| 7 | Dashboard, gráficos de evolução e mensagens do sistema | Concluída |
+| 8 | Segurança, testes, desempenho e documentação final | Em finalização |
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -88,6 +89,17 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 - Avaliações físicas registradas pelo próprio usuário: barras fixas, 5 km, 400 m e sentar e alcançar.
 - Evolução de cada indicador em relação à primeira avaliação.
 - Os indicadores vêm apenas de avaliações. O XP não altera nenhum deles.
+
+### Painel e progresso
+- Tela inicial com nível e barra de XP, plano e missões de hoje, desafios ativos, consistência, resumo dos últimos 7 dias, atividades recentes e recordes atuais.
+- Consistência semanal e mensal, calculada pelas missões cumpridas e perdidas, com critérios documentados. Descanso planejado, cancelamentos e dias sem planejamento ficam fora do cálculo.
+- Aviso informativo de recuperação quando há muitos dias seguidos de treino.
+- Tela de progresso com XP por dia, treinos por semana, consistência semanal, percentual de missões, distância e ritmo das corridas, evolução da carga por exercício e desafios concluídos.
+- Os gráficos usam só dados registrados. Sem dados, o gráfico fica vazio.
+
+### Mensagens do sistema
+- Biblioteca de mensagens por contexto: abertura, missão concluída, nível, missão perdida, recorde e desafio iniciado.
+- A mensagem menos vista recentemente é a escolhida, então o mesmo texto não se repete em sequência. A mensagem de abertura tem intervalo mínimo de 12 horas.
 
 ### Rotina e disponibilidade
 - Configuração dos sete dias da semana.
@@ -158,11 +170,15 @@ flowchart TD
     DOMAIN --> MISS[Missões e planejamento]
     DOMAIN --> TRAIN[Registro de atividades]
     DOMAIN --> ASSESS[Avaliações físicas]
+    DOMAIN --> CHAL[Desafios]
+    DOMAIN --> STATS[Análises e mensagens]
     AUTH --> DB[(PostgreSQL)]
     PROG --> DB
     MISS --> DB
     TRAIN --> DB
     ASSESS --> DB
+    CHAL --> DB
+    STATS --> DB
 ```
 
 ### Backend
@@ -178,6 +194,8 @@ backend/src/main/java/dev/ironlog/
 ├── progression/    # XP, níveis, patentes e regras
 ├── training/       # Registro, histórico e recordes
 ├── assessment/     # Avaliações físicas
+├── analytics/      # Séries para o painel de progresso
+├── messages/       # Mensagens do sistema
 ├── challenges/     # Desafios com progresso automático
 └── shared/         # Tratamento compartilhado de erros
 ```
@@ -192,11 +210,15 @@ frontend/src/
 ├── Suggestions.tsx
 ├── Training.tsx
 ├── Challenges.tsx
+├── Progress.tsx
+├── Charts.tsx
 ├── Week.tsx
 ├── Profile.tsx
 ├── Indicators.tsx
 ├── Shell.tsx
 ├── api.ts
+├── format.ts
+├── messages.ts
 └── app.module.css
 ```
 
@@ -216,7 +238,10 @@ backend/src/main/resources/db/migration/
 ├── V6__suggestions.sql
 ├── V7__training.sql
 ├── V8__assessments.sql
-└── V9__challenges.sql
+├── V9__challenges.sql
+├── V10__challenge_metrics.sql
+├── V11__messages.sql
+└── V12__indexes.sql
 ```
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -235,7 +260,7 @@ backend/src/main/resources/db/migration/
 | Banco de dados | PostgreSQL 18 |
 | Versionamento do banco | Flyway |
 | Ambiente local | Docker Compose |
-| Testes | JUnit, Spring Boot Test, Testcontainers |
+| Testes | JUnit, Spring Boot Test, Testcontainers, Vitest, Testing Library |
 | CI | GitHub Actions |
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -246,7 +271,7 @@ backend/src/main/resources/db/migration/
 
 - Java 25
 - Maven
-- Node.js 24 ou superior
+- Node.js 24.15 ou superior
 - npm
 - Docker e Docker Compose
 
@@ -317,7 +342,7 @@ A aplicação ficará disponível em `http://localhost:5173`. O Vite encaminha a
 mvn -f backend/pom.xml verify
 
 # Frontend
-cd frontend && npm run build
+cd frontend && npm test && npm run build
 ```
 
 ## Configuração de ambiente
@@ -350,11 +375,14 @@ Os testes de backend rodam contra um PostgreSQL real, iniciado por Testcontainer
 - Sugestões automáticas e teto de dificuldade.
 - Registro e correção de atividades.
 - Recordes e avaliações físicas.
+- Desafios, consistência, painel de progresso e mensagens.
+- Segurança: endpoints protegidos, cabeçalhos, proteção CSRF e erros sem vazamento de detalhes.
+- Fronteiras entre módulos, para que as dependências não degradem com o tempo.
 
 O GitHub Actions executa verificações independentes para backend e frontend a cada `push` e `pull_request`:
 
 - Backend: `mvn verify`, com Java 25.
-- Frontend: instalação limpa com `npm ci` e compilação com `npm run build`.
+- Frontend: instalação limpa com `npm ci`, testes com `npm test` e compilação com `npm run build`.
 
 ## Princípios de engenharia
 
@@ -371,14 +399,24 @@ O GitHub Actions executa verificações independentes para backend e frontend a 
 - Os registros de treino são autodeclarados. O sistema barra valores impossíveis e limita ganhos, mas não prova que o treino aconteceu.
 - A limitação de tentativas de login fica em memória: vale para uma única instância do servidor e zera ao reiniciar.
 - A foto de perfil não preserva a orientação gravada pela câmera, então fotos de celular podem ficar giradas.
-- Ainda não há testes automatizados no frontend.
+- O cadastro revela se um e-mail já existe e não tem limite por IP.
+- Os testes do frontend cobrem acesso à API, gráficos e formatação. Ainda não há testes de ponta a ponta no navegador.
 - Não há modo offline.
 
-## Roadmap
+## Documentação
 
-- Dashboard e gráficos de evolução.
-- Indicador de consistência.
-- Mensagens contextuais do sistema.
+- [Regras de negócio](docs/REGRAS_DE_NEGOCIO.md): XP, limites, missões, desafios, consistência e demais critérios.
+- [Arquitetura](docs/ARQUITETURA.md): módulos, fluxos, decisões e estratégia de testes.
+- [Segurança](docs/SEGURANCA.md): proteções, limitações e lista para publicar em produção.
+
+## Ideias para o futuro
+
+Fora do escopo atual, e só serão documentadas como funcionalidades quando existirem:
+
+- Integração com relógios inteligentes.
+- Assistente conversacional.
+- Aplicativos nativos.
+- Rankings entre usuários.
 
 ## Autor
 
