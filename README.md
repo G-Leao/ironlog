@@ -90,6 +90,10 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 - Evolução de cada indicador em relação à primeira avaliação.
 - Os indicadores vêm apenas de avaliações. O XP não altera nenhum deles.
 
+### Perfil e conquistas
+- Perfil com nome, foto, data de entrada, nível, patente, indicadores físicos e histórico de XP.
+- Onze conquistas ligadas a fatos registrados (primeiros passos, acúmulo de treinos e quilômetros, consistência e patentes). Nenhuma depende de dias seguidos de treino, para não incentivar sobrecarga.
+
 ### Painel e progresso
 - Tela inicial com nível e barra de XP, plano e missões de hoje, desafios ativos, consistência, resumo dos últimos 7 dias, atividades recentes e recordes atuais.
 - Consistência semanal e mensal, calculada pelas missões cumpridas e perdidas, com critérios documentados. Descanso planejado, cancelamentos e dias sem planejamento ficam fora do cálculo.
@@ -195,6 +199,7 @@ backend/src/main/java/dev/ironlog/
 ├── training/       # Registro, histórico e recordes
 ├── assessment/     # Avaliações físicas
 ├── analytics/      # Séries para o painel de progresso
+├── achievements/   # Conquistas
 ├── messages/       # Mensagens do sistema
 ├── challenges/     # Desafios com progresso automático
 └── shared/         # Tratamento compartilhado de erros
@@ -215,6 +220,7 @@ frontend/src/
 ├── Week.tsx
 ├── Profile.tsx
 ├── Indicators.tsx
+├── ProfileExtras.tsx
 ├── Shell.tsx
 ├── api.ts
 ├── format.ts
@@ -241,7 +247,8 @@ backend/src/main/resources/db/migration/
 ├── V9__challenges.sql
 ├── V10__challenge_metrics.sql
 ├── V11__messages.sql
-└── V12__indexes.sql
+├── V12__indexes.sql
+└── V13__achievements.sql
 ```
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -375,7 +382,7 @@ Os testes de backend rodam contra um PostgreSQL real, iniciado por Testcontainer
 - Sugestões automáticas e teto de dificuldade.
 - Registro e correção de atividades.
 - Recordes e avaliações físicas.
-- Desafios, consistência, painel de progresso e mensagens.
+- Desafios, consistência, painel de progresso, mensagens e conquistas.
 - Segurança: endpoints protegidos, cabeçalhos, proteção CSRF e erros sem vazamento de detalhes.
 - Fronteiras entre módulos, para que as dependências não degradem com o tempo.
 

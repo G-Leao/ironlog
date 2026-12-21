@@ -1,5 +1,6 @@
 package dev.ironlog.missions;
 
+import dev.ironlog.achievements.AchievementService;
 import dev.ironlog.progression.*;
 import dev.ironlog.progression.ProgressionService.Reward;
 import java.sql.*;
@@ -23,7 +24,10 @@ class MissionService {
 
     private final JdbcClient db;
     private final ProgressionService progression;
-    MissionService(JdbcClient db, ProgressionService progression) { this.db = db; this.progression = progression; }
+    private final AchievementService achievements;
+    MissionService(JdbcClient db, ProgressionService progression, AchievementService achievements) {
+        this.db = db; this.progression = progression; this.achievements = achievements;
+    }
 
     @Transactional
     List<Mission> list(UUID user, ZoneId zone) {
@@ -87,6 +91,7 @@ class MissionService {
             Ceiling.apply(m.difficulty(), ceiling(user)), Instant.now(), rest ? m.plannedDate() : today, "Missão: " + m.title())) : 0;
         db.sql("update mission set xp_awarded = ?, completed_at = now() where id = ?").params(xp, id).update();
         move(m, "COMPLETED");
+        achievements.evaluate(user, zone);
         return xp;
     }
 

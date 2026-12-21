@@ -19,7 +19,7 @@ export async function api<T = void>(path: string, method = 'GET', body?: object 
   return (isJson ? await res.json() : undefined) as T
 }
 
-export type Me = { email: string; timezone: string; name: string; totalXp: number }
+export type Me = { email: string; timezone: string; name: string; totalXp: number; joinedAt: string }
 export type Day = { weekday: number; kind: 'TRAINING' | 'REST' | 'UNPLANNED'; activities: string[] }
 export const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 export const activityNames: Record<string, string> = { CALISTHENICS: 'Calistenia', STRENGTH: 'Musculação', RUNNING: 'Corrida', JUDO: 'Judô', MOBILITY: 'Mobilidade', CUSTOM: 'Personalizada' }

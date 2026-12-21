@@ -17,10 +17,11 @@ class ModuleBoundariesTest {
         Map.entry("identity", Set.of("player", "shared")),
         Map.entry("progression", Set.of("identity")),
         Map.entry("planning", Set.of("identity")),
-        Map.entry("assessment", Set.of("identity")),
+        Map.entry("assessment", Set.of("identity", "achievements")),
+        Map.entry("achievements", Set.of("identity", "progression")),
         Map.entry("messages", Set.of("identity")),
-        Map.entry("missions", Set.of("identity", "progression")),
-        Map.entry("challenges", Set.of("identity", "progression", "missions")),
+        Map.entry("missions", Set.of("identity", "progression", "achievements")),
+        Map.entry("challenges", Set.of("identity", "progression", "missions", "achievements")),
         Map.entry("training", Set.of("identity", "progression", "missions", "challenges")),
         Map.entry("analytics", Set.of("identity", "missions")));
     private static final Pattern REF = Pattern.compile("dev\\.ironlog\\.([a-z]+)\\.");

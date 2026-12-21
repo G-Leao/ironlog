@@ -46,7 +46,7 @@ export function Training() {
   const options = missions.data?.filter(m => (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
     && (m.category === modality || m.category === 'CUSTOM')) ?? []
 
-  const refresh = () => Promise.all(['training', 'records', 'missions', 'progression', 'me', 'consistency', 'recovery', 'challenges', 'analytics'].map(k => client.invalidateQueries({ queryKey: [k] })))
+  const refresh = () => Promise.all(['training', 'records', 'missions', 'progression', 'me', 'consistency', 'recovery', 'challenges', 'analytics', 'achievements'].map(k => client.invalidateQueries({ queryKey: [k] })))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()

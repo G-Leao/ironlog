@@ -1,5 +1,6 @@
 package dev.ironlog.assessment;
 
+import dev.ironlog.achievements.AchievementService;
 import dev.ironlog.identity.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -29,7 +30,10 @@ class AssessmentController {
 
     private final AppUserRepository users;
     private final JdbcClient db;
-    AssessmentController(AppUserRepository users, JdbcClient db) { this.users = users; this.db = db; }
+    private final AchievementService achievements;
+    AssessmentController(AppUserRepository users, JdbcClient db, AchievementService achievements) {
+        this.users = users; this.db = db; this.achievements = achievements;
+    }
 
     @GetMapping
     List<Result> list(Principal p) {
@@ -57,6 +61,7 @@ class AssessmentController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode estar no futuro.");
         db.sql("insert into attribute_assessment (id, user_id, test_code, value, assessed_at) values (?,?,?,?,?)")
             .params(UUID.randomUUID(), u.getId(), test.code(), b.value(), b.assessedAt()).update();
+        achievements.evaluate(u.getId(), ZoneId.of(u.getTimezone()));
     }
 
     @DeleteMapping("/{id}")

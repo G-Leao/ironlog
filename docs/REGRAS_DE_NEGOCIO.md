@@ -166,6 +166,25 @@ Cada coluna indica o valor mínimo da meta para aquela dificuldade.
 
 Uma sugestão fica oculta enquanto houver um desafio ativo igual ou depois de ser recusada, por 7 dias.
 
+## Conquistas
+
+Onze conquistas, todas ligadas a fatos registrados:
+
+| Conquista | Condição |
+|---|---|
+| Primeiro treino | Um treino válido registrado |
+| Primeira missão | Uma missão concluída |
+| Primeiro desafio | Um desafio concluído |
+| Primeira avaliação | Uma avaliação física registrada |
+| 10 treinos | 10 treinos válidos |
+| 50 km corridos | 50 km acumulados em corridas válidas |
+| Mês consistente | 80% de consistência nos últimos 30 dias, com ao menos 8 compromissos |
+| Patentes Ferro, Aço, Titânio e Tungstênio | Níveis 5, 10, 20 e 35 |
+
+- São verificadas quando o usuário registra um treino, conclui uma missão ou desafio, registra uma avaliação ou abre a lista.
+- Uma vez conquistada, a conquista é permanente.
+- Nenhuma depende de dias seguidos de treino, para não incentivar sobrecarga.
+
 ## Mensagens do sistema
 
 - Seis contextos: abertura, missão concluída, nível, missão perdida, recorde e desafio iniciado, cada um com 2 ou 3 textos.

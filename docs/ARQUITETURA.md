@@ -24,14 +24,15 @@ Um teste automatizado (`ModuleBoundariesTest`) falha se um módulo importar algu
 | `identity` | Cadastro, login, perfil, foto, senha | `player`, `shared` |
 | `progression` | XP, níveis, patentes, transações | `identity` |
 | `planning` | Disponibilidade semanal | `identity` |
-| `assessment` | Avaliações físicas | `identity` |
+| `assessment` | Avaliações físicas | `identity`, `achievements` |
+| `achievements` | Conquistas | `identity`, `progression` |
 | `messages` | Mensagens do sistema | `identity` |
-| `missions` | Missões, sugestões, consistência | `identity`, `progression` |
-| `challenges` | Desafios e sugestões do sistema | `identity`, `progression`, `missions` |
+| `missions` | Missões, sugestões, consistência | `identity`, `progression`, `achievements` |
+| `challenges` | Desafios e sugestões do sistema | `identity`, `progression`, `missions`, `achievements` |
 | `training` | Treinos, recordes, alerta de recuperação | `identity`, `progression`, `missions`, `challenges` |
 | `analytics` | Séries para o painel | `identity`, `missions` |
 
-Módulos conversam por classes de entrada explícitas (`MissionLinks`, `ChallengeLinks` e `ProgressionService`), não pelas tabelas uns dos outros.
+Quem altera dados de outro módulo usa a classe de entrada dele (`MissionLinks`, `ChallengeLinks`, `ProgressionService`, `AchievementService`). Leituras por SQL entre módulos existem (painel, mensagens, conquistas, desafios), mas são somente leitura: as escritas passam sempre pelo módulo dono do dado.
 
 ## Fluxo principal: registrar um treino
 

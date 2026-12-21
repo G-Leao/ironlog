@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { api, type Me } from './api'
 import { Indicators } from './Indicators'
+import { ProfileExtras } from './ProfileExtras'
 import s from './app.module.css'
 
 export function Profile() {
@@ -63,6 +64,7 @@ export function Profile() {
         <button className={s.primary}>Salvar perfil</button>
       </form>
       <p role="status">{message}</p>
+      <ProfileExtras />
       <Indicators />
     </>
   )

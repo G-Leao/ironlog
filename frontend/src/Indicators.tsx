@@ -27,7 +27,7 @@ export function Indicators() {
     try {
       await api('/api/assessments', 'POST', { testCode: t.code, value, assessedAt: today })
       setValues(v => ({ ...v, [t.code]: '' })); setMessage('Avaliação registrada.')
-      await client.invalidateQueries({ queryKey: ['assessments'] })
+      await Promise.all(['assessments', 'achievements'].map(k => client.invalidateQueries({ queryKey: [k] })))
     } catch { setMessage('Valor fora do intervalo plausível para este teste.') }
   }
 

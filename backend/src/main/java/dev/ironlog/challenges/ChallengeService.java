@@ -1,5 +1,6 @@
 package dev.ironlog.challenges;
 
+import dev.ironlog.achievements.AchievementService;
 import dev.ironlog.missions.MissionLinks;
 import dev.ironlog.progression.*;
 import dev.ironlog.progression.ProgressionService.Reward;
@@ -35,8 +36,9 @@ class ChallengeService {
     private final JdbcClient db;
     private final ProgressionService progression;
     private final MissionLinks missions;
-    ChallengeService(JdbcClient db, ProgressionService progression, MissionLinks missions) {
-        this.db = db; this.progression = progression; this.missions = missions;
+    private final AchievementService achievements;
+    ChallengeService(JdbcClient db, ProgressionService progression, MissionLinks missions, AchievementService achievements) {
+        this.db = db; this.progression = progression; this.missions = missions; this.achievements = achievements;
     }
 
     @Transactional
@@ -110,6 +112,7 @@ class ChallengeService {
                 db.sql("update challenge set status = ?, completed_at = null where id = ?").params(closed ? "FAILED" : "ACTIVE", c.id()).update();
             }
         }
+        achievements.evaluate(user, zone);
     }
 
     // ---- Desafios sugeridos pelo sistema: regras simples e transparentes, sem IA ----

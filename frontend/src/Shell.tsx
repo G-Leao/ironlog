@@ -10,6 +10,8 @@ type Msg = { text: string } | undefined
 export function Shell() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/api/me') })
   const progression = useQuery({ queryKey: ['progression'], queryFn: () => api<{ level: number }>('/api/progression'), enabled: !!me.data })
+  const achievements = useQuery({ queryKey: ['achievements'], queryFn: () => api<{ code: string; name: string; earnedAt: string | null }[]>('/api/achievements'), enabled: !!me.data })
+  const earned = useRef<Set<string> | null>(null)
   const navigate = useNavigate()
   const client = useQueryClient()
   const [banner, setBanner] = useState('')
@@ -32,6 +34,17 @@ export function Shell() {
     window.addEventListener('ironlog:message', listener)
     return () => { window.removeEventListener('ironlog:message', listener); window.clearTimeout(timer.current) }
   }, [email])
+
+  const list = achievements.data
+  useEffect(() => {
+    if (!list) return
+    const now = new Set(list.filter(a => a.earnedAt).map(a => a.code))
+    if (earned.current) {
+      const added = list.filter(a => now.has(a.code) && !earned.current!.has(a.code))
+      if (added.length) show(`Conquista registrada: ${added.map(a => a.name).join(', ')}.`)
+    }
+    earned.current = now
+  }, [list])
 
   const current = progression.data?.level
   useEffect(() => {

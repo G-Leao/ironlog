@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 class MeController {
-    record Me(String email, String timezone, String name, long totalXp) {}
+    record Me(String email, String timezone, String name, long totalXp, java.time.Instant joinedAt) {}
 
     private final AppUserRepository users;
     private final PlayerProfileRepository profiles;
@@ -20,6 +20,6 @@ class MeController {
     Me me(Principal principal) {
         var u = users.findByEmail(principal.getName()).orElseThrow();
         var p = profiles.findById(u.getId()).orElseThrow();
-        return new Me(u.getEmail(), u.getTimezone(), p.getName(), p.getTotalXp());
+        return new Me(u.getEmail(), u.getTimezone(), p.getName(), p.getTotalXp(), p.getJoinedAt());
     }
 }
