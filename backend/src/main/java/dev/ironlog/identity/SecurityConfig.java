@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 @Configuration
@@ -22,13 +23,13 @@ class SecurityConfig {
     @Bean SecurityFilterChain chain(HttpSecurity http, LoginAttempts attempts) throws Exception {
         return http
             .csrf(c -> c.spa())
-            .headers(h -> h
-                .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
-                .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)))
+            .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)))
+            .addFilterAfter(new CspFilter(), HeaderWriterFilter.class)
             .addFilterBefore(new LoginLimitFilter(attempts), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/api/auth/**", "/error").permitAll()
-                .anyRequest().authenticated())
+                .requestMatchers("/api/auth/**", "/api/health", "/error").permitAll()
+                .requestMatchers("/api/**").authenticated()
+                .anyRequest().permitAll())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .formLogin(f -> f
                 .loginProcessingUrl("/api/auth/login")
