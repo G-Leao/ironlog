@@ -35,6 +35,12 @@ describe('rotas', () => {
     expect(await view.findByText('Disciplina que dá para medir.')).toBeTruthy()
   })
 
+  it('entra na conta demo pelo botão', async () => {
+    const view = open('/')
+    fireEvent.click(await view.findByRole('button', { name: 'Ver demonstração' }))
+    expect(await view.findByText('início')).toBeTruthy()
+  })
+
   it('volta para a rota pedida depois do login', async () => {
     const view = open('/perfil')
     expect(await view.findByText('Entre para continuar.')).toBeTruthy()

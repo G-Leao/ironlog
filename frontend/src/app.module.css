@@ -74,7 +74,7 @@
 .actions { display:flex; flex-wrap:wrap; gap:12px; }
 .cta, .ghost { display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:4px; font-weight:600; text-decoration:none; }
 .cta { background:var(--steel); color:var(--black); }
-.ghost { border:1px solid var(--steel); color:var(--white); }
+.ghost { border:1px solid var(--steel); color:var(--white); background:none; font:600 16px Inter, sans-serif; cursor:pointer; }
 .card h3 { margin:0 0 8px; }
 .steps { padding-left:20px; } .steps li { margin-bottom:16px; }
 .form .toggle { display:block; background:none; color:var(--steel); padding:0; min-height:44px; }
