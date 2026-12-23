@@ -14,11 +14,6 @@
 
 </div>
 
-<!-- Quando tiver, grave um GIF curto do app (criar missão, registrar um treino, ver o XP subir)
-     e salve em docs/demo.gif. Depois, apague esta linha e remova as marcas de comentário abaixo.
-<p align="center"><img src="docs/demo.gif" alt="Demonstração do IRON.LOG" width="80%"></p>
--->
-
 <img src="docs/divider.svg" alt="" width="100%">
 
 ## Sobre o projeto
@@ -45,6 +40,8 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 | 6 | Desafios com progresso automático | Concluída |
 | 7 | Dashboard, gráficos de evolução e mensagens do sistema | Concluída |
 | 8 | Segurança, testes, desempenho e documentação final | Em finalização |
+
+A preparação para publicação já está no repositório: `Dockerfile` único (a API serve também o frontend compilado), endpoint de saúde em `/api/health`, fallback de SPA, política de segurança de conteúdo (CSP) e guia de implantação em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md). Ainda não há uma URL pública de demonstração divulgada neste README.
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -113,17 +110,19 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 
 ### Conta e segurança
 - Cadastro e autenticação.
-- Sessões persistidas no banco de dados.
+- Sessões persistidas no banco de dados (Spring Session JDBC), com expiração configurada.
 - Senhas protegidas com Argon2.
 - Limitação de tentativas de login.
 - Redefinição de senha por link de uso único, com expiração de 30 minutos. Ao redefinir, as sessões abertas são encerradas.
 - Foto de perfil recortada e recodificada, sem metadados da imagem original.
 - Isolamento dos dados por usuário.
 - Validação de entradas na API.
+- Cabeçalhos de segurança e CSP; erros da API sem vazamento de detalhes internos.
 
 ### Interface
 - Layout responsivo, com navegação inferior no celular.
-- Manifest e ícones para instalação como aplicativo.
+- Rotas em português: `/` (início), `/missoes`, `/treinos`, `/desafios`, `/progresso`, `/semana`, `/perfil`, além de `/entrar`, `/cadastro`, `/esqueci` e `/redefinir-senha`.
+- Manifest e ícones (`frontend/public/manifest.webmanifest`) para instalação como aplicativo. Não há modo offline.
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -162,7 +161,7 @@ A experiência total para chegar ao nível *n* é `25 × (n − 1) × (n + 2)`, 
 
 ## Arquitetura
 
-O projeto utiliza uma arquitetura separada entre frontend e backend, com o PostgreSQL como persistência principal.
+O projeto utiliza uma arquitetura separada entre frontend e backend, com o PostgreSQL como persistência principal. Em produção, os dois são publicados como **um único contêiner**: o build do frontend é copiado para os recursos estáticos da API, então páginas e API ficam na mesma origem (ver `Dockerfile` e [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md)).
 
 ```mermaid
 flowchart TD
@@ -191,7 +190,8 @@ Organizado por domínio:
 
 ```text
 backend/src/main/java/dev/ironlog/
-├── identity/       # Cadastro, autenticação, perfil e segurança
+├── IronLogApplication.java  # Ponto de entrada
+├── identity/       # Cadastro, autenticação, perfil, foto, redefinição de senha e segurança (incl. CSP e limite de login)
 ├── missions/       # Ciclo de vida das missões e sugestões
 ├── planning/       # Disponibilidade semanal
 ├── player/         # Perfil do jogador
@@ -202,13 +202,14 @@ backend/src/main/java/dev/ironlog/
 ├── achievements/   # Conquistas
 ├── messages/       # Mensagens do sistema
 ├── challenges/     # Desafios com progresso automático
-└── shared/         # Tratamento compartilhado de erros
+└── shared/         # Erros da API, health check, logs e fallback de SPA
 ```
 
 ### Frontend
 
 ```text
 frontend/src/
+├── main.tsx          # Entrada, rotas e React Query
 ├── Auth.tsx
 ├── Home.tsx
 ├── Missions.tsx
@@ -225,10 +226,11 @@ frontend/src/
 ├── api.ts
 ├── format.ts
 ├── messages.ts
-└── app.module.css
+├── app.module.css
+└── *.test.ts(x)      # Testes de API, gráficos e formatação
 ```
 
-A interface é construída em React e TypeScript, com navegação por rotas e gerenciamento de dados assíncronos.
+A interface é construída em React e TypeScript, com navegação por rotas (React Router) e gerenciamento de dados assíncronos (TanStack Query). As telas principais são carregadas sob demanda (`lazy`).
 
 ### Banco de dados
 
@@ -262,13 +264,14 @@ backend/src/main/resources/db/migration/
 | Dados e rotas no frontend | TanStack Query, React Router |
 | Backend | Java 25, Spring Boot 4.2 |
 | API | Spring MVC, Bean Validation |
-| Segurança | Spring Security, Argon2, sessões JDBC |
+| Segurança | Spring Security, Argon2, sessões JDBC, CSP |
 | Persistência | Spring Data JPA, JdbcClient |
 | Banco de dados | PostgreSQL 18 |
 | Versionamento do banco | Flyway |
-| Ambiente local | Docker Compose |
+| Ambiente local | Docker Compose (banco) |
+| Publicação | Docker (imagem única com API + frontend) |
 | Testes | JUnit, Spring Boot Test, Testcontainers, Vitest, Testing Library |
-| CI | GitHub Actions |
+| CI | GitHub Actions (backend, frontend e build da imagem Docker) |
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -277,9 +280,8 @@ backend/src/main/resources/db/migration/
 ### Pré-requisitos
 
 - Java 25
-- Maven
-- Node.js 24.15 ou superior
-- npm
+- Maven (o repositório não traz Maven Wrapper)
+- Node.js 24 e npm
 - Docker e Docker Compose
 
 ### 1. Clone o repositório
@@ -297,14 +299,7 @@ Na raiz do projeto:
 docker compose up -d db
 ```
 
-O banco ficará disponível localmente em `localhost:5440`.
-
-| Variável | Valor |
-|---|---|
-| Database | `ironlog` |
-| User | `ironlog` |
-| Password | `ironlog-local` |
-| Port | `5440` |
+O banco ficará disponível localmente em `localhost:5440`. As credenciais de desenvolvimento estão definidas no `docker-compose.yml` e são os padrões aceitos pelo backend — servem apenas para uso local.
 
 ### 3. (Opcional) Inicie um servidor de e-mail de teste
 
@@ -328,7 +323,7 @@ COOKIE_SECURE=false mvn spring-boot:run
 $env:COOKIE_SECURE="false"; mvn spring-boot:run
 ```
 
-A API ficará disponível em `http://localhost:8080`. As migrations do Flyway são aplicadas na inicialização.
+A API ficará disponível em `http://localhost:8080` (verificação de saúde em `http://localhost:8080/api/health`). As migrations do Flyway são aplicadas na inicialização.
 
 ### 5. Inicie o frontend
 
@@ -352,6 +347,16 @@ mvn -f backend/pom.xml verify
 cd frontend && npm test && npm run build
 ```
 
+### Publicação com Docker
+
+A imagem da raiz compila o frontend, empacota a API com os arquivos estáticos e roda como usuário sem privilégios, expondo a porta 8080:
+
+```bash
+docker build -t ironlog .
+```
+
+O passo a passo de publicação (Cloud Run + Neon, com alternativa no Render) está em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md).
+
 ## Configuração de ambiente
 
 O backend aceita configuração por variáveis de ambiente. Os valores padrão são de desenvolvimento:
@@ -359,7 +364,10 @@ O backend aceita configuração por variáveis de ambiente. Os valores padrão s
 | Variável | Finalidade |
 |---|---|
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexão com o PostgreSQL |
+| `DB_POOL` | Tamanho máximo do pool de conexões (Hikari) |
+| `PORT` | Porta HTTP da aplicação (definida pela plataforma em produção) |
 | `COOKIE_SECURE` | Atributo `Secure` do cookie de sessão (padrão: `true`) |
+| `FORWARD_HEADERS_STRATEGY` | Estratégia para o IP real do cliente atrás de proxy/balanceador |
 | `APP_URL` | URL pública usada nos links de redefinição de senha |
 | `MAIL_FROM` | Remetente dos e-mails de redefinição |
 | `SMTP_HOST`, `SMTP_PORT` | Servidor de e-mail |
@@ -385,11 +393,13 @@ Os testes de backend rodam contra um PostgreSQL real, iniciado por Testcontainer
 - Desafios, consistência, painel de progresso, mensagens e conquistas.
 - Segurança: endpoints protegidos, cabeçalhos, proteção CSRF e erros sem vazamento de detalhes.
 - Fronteiras entre módulos, para que as dependências não degradem com o tempo.
+- Publicação: health check e comportamento da SPA servida pela API.
 
-O GitHub Actions executa verificações independentes para backend e frontend a cada `push` e `pull_request`:
+O GitHub Actions executa três verificações independentes a cada `push` e `pull_request`:
 
 - Backend: `mvn verify`, com Java 25.
-- Frontend: instalação limpa com `npm ci`, testes com `npm test` e compilação com `npm run build`.
+- Frontend: instalação limpa com `npm ci`, testes com `npm test` e compilação com `npm run build`, com Node 24.
+- Docker: `docker build` da imagem de publicação.
 
 ## Princípios de engenharia
 
@@ -415,6 +425,7 @@ O GitHub Actions executa verificações independentes para backend e frontend a 
 - [Regras de negócio](docs/REGRAS_DE_NEGOCIO.md): XP, limites, missões, desafios, consistência e demais critérios.
 - [Arquitetura](docs/ARQUITETURA.md): módulos, fluxos, decisões e estratégia de testes.
 - [Segurança](docs/SEGURANCA.md): proteções, limitações e lista para publicar em produção.
+- [Implantação](docs/IMPLANTACAO.md): publicação como contêiner único (Cloud Run + Neon, com alternativa no Render), variáveis de produção e problemas comuns.
 
 ## Ideias para o futuro
 
