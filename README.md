@@ -452,3 +452,7 @@ Estudante de Engenharia de Software e desenvolvedor com foco em construir aplica
 *Consistency is built, not claimed.*
 
 </div>
+
+## Página inicial
+
+Sem login, https://ironlog-pivm.onrender.com mostra uma página pública que apresenta o sistema, com atalhos para criar conta e entrar. Com login, a mesma rota abre o painel.
