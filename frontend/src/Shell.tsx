@@ -14,7 +14,7 @@ export function Shell() {
   const achievements = useQuery({ queryKey: ['achievements'], queryFn: () => api<{ code: string; name: string; earnedAt: string | null }[]>('/api/achievements'), enabled: !!me.data })
   const earned = useRef<Set<string> | null>(null)
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const client = useQueryClient()
   const [banner, setBanner] = useState('')
   const timer = useRef<number>(undefined)
@@ -57,7 +57,7 @@ export function Shell() {
 
   if (me.error instanceof ApiError && me.error.status === 401) {
     if (pathname === '/') return <Landing />
-    return <Navigate to="/entrar" replace />
+    return <Navigate to="/entrar" replace state={{ from: pathname + search }} />
   }
   if (me.error) return <p className={s.state}>Servidor indisponível. Recarregue a página.</p>
   if (!me.data) return <p className={s.state}>Carregando…</p>

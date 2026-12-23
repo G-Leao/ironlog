@@ -30,13 +30,15 @@ export function Auth({ mode }: { mode: Mode }) {
   const form = useForm<Record<string, string>>({ resolver: zodResolver(schema) as never })
   const [message, setMessage] = useState('')
   const navigate = useNavigate()
-  const { hash } = useLocation()
+  const { hash, state } = useLocation()
+  const from = (state as { from?: string } | null)?.from
+  const [visible, setVisible] = useState(false)
   const client = useQueryClient()
 
   const login = async (email: string, password: string) => {
     await api('/api/auth/login', 'POST', new URLSearchParams({ username: email, password }))
     client.clear()
-    navigate('/')
+    navigate(from ?? '/', { replace: true })
   }
 
   const submit = form.handleSubmit(async v => {
@@ -75,11 +77,19 @@ export function Auth({ mode }: { mode: Mode }) {
       </header>
       <form className={s.form} onSubmit={submit} noValidate>
         <h1>{title}</h1>
+        {mode === 'login' && from && <p className={s.notice}>Entre para continuar.</p>}
         {fields.map(f => (
-          <label key={f}>{labels[f]}
-            <input type={types[f]} {...form.register(f)} aria-invalid={!!form.formState.errors[f]} />
+          <div key={f}>
+            <label>{labels[f]}
+              <input type={f === 'password' && visible ? 'text' : types[f]} {...form.register(f)} aria-invalid={!!form.formState.errors[f]} />
+            </label>
+            {f === 'password' && (
+              <button type="button" className={s.toggle} onClick={() => setVisible(!visible)}>
+                {visible ? 'Ocultar senha' : 'Mostrar senha'}
+              </button>
+            )}
             <span role="alert">{form.formState.errors[f]?.message}</span>
-          </label>
+          </div>
         ))}
         <button disabled={form.formState.isSubmitting}>{action}</button>
         <p role="status">{message}</p>
