@@ -66,3 +66,14 @@
 .dot { fill:var(--white); stroke:var(--steel); stroke-width:2; }
 @media (prefers-reduced-motion: reduce) { .banner { animation:none; } }
 @media (max-width:720px) { .shell header { flex-wrap:wrap; } .aux { font-size:14px; } }
+.landing { max-width:960px; margin:0 auto; padding:24px 24px 64px; }
+.logo { font:700 24px/1 'Barlow Semi Condensed', sans-serif; }
+.landing h1 { font:700 clamp(44px,11vw,96px)/1 'Barlow Semi Condensed', sans-serif; margin:48px 0 16px; border-bottom:6px solid var(--steel); padding-bottom:16px; }
+.landing h2 { font:600 32px/1.1 'Barlow Semi Condensed', sans-serif; margin:56px 0 16px; }
+.lead { max-width:52ch; color:var(--muted); font-size:18px; }
+.actions { display:flex; flex-wrap:wrap; gap:12px; }
+.cta, .ghost { display:inline-flex; align-items:center; min-height:48px; padding:0 20px; border-radius:4px; font-weight:600; text-decoration:none; }
+.cta { background:var(--steel); color:var(--black); }
+.ghost { border:1px solid var(--steel); color:var(--white); }
+.card h3 { margin:0 0 8px; }
+.steps { padding-left:20px; } .steps li { margin-bottom:16px; }

@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { api, ApiError, type Me } from './api'
 import { notify } from './messages'
+import { Landing } from './Landing'
 import s from './app.module.css'
 
 type Msg = { text: string } | undefined
@@ -13,6 +14,7 @@ export function Shell() {
   const achievements = useQuery({ queryKey: ['achievements'], queryFn: () => api<{ code: string; name: string; earnedAt: string | null }[]>('/api/achievements'), enabled: !!me.data })
   const earned = useRef<Set<string> | null>(null)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const client = useQueryClient()
   const [banner, setBanner] = useState('')
   const timer = useRef<number>(undefined)
@@ -53,7 +55,10 @@ export function Shell() {
     level.current = current
   }, [current])
 
-  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/entrar" replace />
+  if (me.error instanceof ApiError && me.error.status === 401) {
+    if (pathname === '/') return <Landing />
+    return <Navigate to="/entrar" replace />
+  }
   if (me.error) return <p className={s.state}>Servidor indisponível. Recarregue a página.</p>
   if (!me.data) return <p className={s.state}>Carregando…</p>
 
