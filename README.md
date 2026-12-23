@@ -456,3 +456,14 @@ Estudante de Engenharia de Software e desenvolvedor com foco em construir aplica
 ## Página inicial
 
 Sem login, https://ironlog-pivm.onrender.com mostra uma página pública que apresenta o sistema, com atalhos para criar conta e entrar. Com login, a mesma rota abre o painel.
+
+## Conta de demonstração
+
+Demo: https://ironlog-pivm.onrender.com (botão **Ver demonstração**)
+
+- E-mail: `demo@ironlog.dev`
+- Senha: `Demo@2026`
+
+É uma conta **pública**, com dados fictícios. Não registre informações pessoais nela: os dados são apagados e recriados sempre que o servidor reinicia. Nome, fuso e foto não podem ser alterados.
+
+A conta só existe com a variável `DEMO_ENABLED=true` (padrão: `false`).
