@@ -4,6 +4,8 @@
 
 ### Disciplina não é intenção. É registro, consistência e evolução.
 
+**[▶ Abrir a demonstração](https://ironlog-pivm.onrender.com)**
+
 **Um sistema de evolução pessoal que transforma planejamento, treinamento e hábitos em progresso mensurável.**
 
 ![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
