@@ -23,6 +23,7 @@ class ModuleBoundariesTest {
         Map.entry("missions", Set.of("identity", "progression", "achievements")),
         Map.entry("challenges", Set.of("identity", "progression", "missions", "achievements")),
         Map.entry("training", Set.of("identity", "progression", "missions", "challenges")),
+        Map.entry("demo", Set.of("progression", "achievements")),
         Map.entry("analytics", Set.of("identity", "missions")));
     private static final Pattern REF = Pattern.compile("dev\\.ironlog\\.([a-z]+)\\.");
 
