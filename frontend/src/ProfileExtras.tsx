@@ -20,7 +20,7 @@ export function ProfileExtras() {
         {achievements.isError && <p>Não foi possível carregar as conquistas.</p>}
         <div className={s.cols}>
           {achievements.data?.map(a => (
-            <article key={a.code} className={s.card} style={a.earnedAt ? undefined : { opacity: 0.5 }}>
+            <article key={a.code} className={`${s.card} ${a.earnedAt ? '' : s.dimmed}`}>
               <b>{a.name}</b>
               <div className={s.muted}>{a.description}</div>
               <div>{a.earnedAt ? `Conquistada em ${new Date(a.earnedAt).toLocaleDateString('pt-BR')}` : 'Ainda não conquistada'}</div>

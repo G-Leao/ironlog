@@ -4,6 +4,7 @@ import { api } from './api'
 import { BarChart, LineChart, type P } from './Charts'
 import { br, pace } from './format'
 import s from './app.module.css'
+import { Skeleton } from './ui'
 
 type Analytics = { xpByDay: P[]; sessionsByWeek: P[]; consistencyByWeek: P[]; runDistanceKm: P[]; runPace: P[]
   loadByExercise: Record<string, P[]>; missions: { fulfilled: number; missed: number; cancelled: number; rate: number | null }
@@ -12,7 +13,7 @@ type Analytics = { xpByDay: P[]; sessionsByWeek: P[]; consistencyByWeek: P[]; ru
 export function Progress() {
   const q = useQuery({ queryKey: ['analytics'], queryFn: () => api<Analytics>('/api/analytics') })
   const [exercise, setExercise] = useState('')
-  if (q.isPending) return <p className={s.state}>Carregando…</p>
+  if (q.isPending) return <Skeleton lines={5} />
   if (q.isError) return <p className={s.state}>Não foi possível carregar seus dados.</p>
   const a = q.data
   const names = Object.keys(a.loadByExercise)
