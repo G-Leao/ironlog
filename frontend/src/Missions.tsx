@@ -24,6 +24,8 @@ export function Missions() {
   const [editing, setEditing] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [completing, setCompleting] = useState<string | null>(null)
   const [history, setHistory] = useState<{ id: string; items: Change[] } | null>(null)
 
   const run = async (task: () => Promise<string>) => {
@@ -43,7 +45,7 @@ export function Missions() {
     if (!form.title.trim()) return setMessage('Dê um título à missão.')
     run(async () => {
       await api(editing ? `/api/missions/${editing}` : '/api/missions', editing ? 'PUT' : 'POST', form)
-      reset()
+      reset(); setShowForm(false)
       return 'Missão salva.'
     })
   }
@@ -56,18 +58,9 @@ export function Missions() {
 
   return (
     <>
-      <h1>Missões</h1>
+      <div className={s.toolbar}><h1>Missões</h1>
+        <button type="button" className={s.primary} aria-expanded={showForm} onClick={() => { setShowForm(v => !v); if (showForm) reset() }}>{showForm ? 'Fechar' : '+ Nova missão'}</button></div>
       <Suggestions />
-      <form className={s.panel} onSubmit={save}>
-        <label>Título<input maxLength={100} {...field('title')} /></label>
-        <label>Descrição<input maxLength={500} {...field('description')} /></label>
-        <label>Categoria<select {...field('category')}>{Object.entries(categories).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
-        <label>Dificuldade<select {...field('difficulty')}>{Object.entries(difficulties).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
-        <label>Data planejada<input type="date" min={today} required {...field('plannedDate')} /></label>
-        <label>Prazo<input type="date" min={form.plannedDate} required {...field('dueDate')} /></label>
-        <button className={s.primary} disabled={busy}>{editing ? 'Salvar alterações' : 'Criar missão'}</button>
-        {editing && <button type="button" className={s.quiet} onClick={reset}>Descartar edição</button>}
-      </form>
       <p className={s.muted}>Concluída sem registro de treino, a missão vale no máximo 60 XP, uma vez por dia. Descanso vale 10 XP se planejado na véspera ou antes.</p>
       <p role="status">{message}</p>
       {list.isPending && <Skeleton lines={4} label="Carregando missões" />}
@@ -76,7 +69,7 @@ export function Missions() {
       {list.data?.map(m => {
         const open = m.status === 'PENDING' || m.status === 'IN_PROGRESS'
         return (
-          <article key={m.id} className={s.day}>
+          <article key={m.id} className={`${s.day} ${completing === m.id ? s.doneAnim : ''}`}>
             <div className={s.grow}>
               <b>{m.title}</b>
               <Chips>
@@ -88,9 +81,9 @@ export function Missions() {
               </Chips>
               {m.description && <div>{m.description}</div>}
             </div>
-            {open && m.plannedDate <= today && <button className={s.primary} disabled={busy} onClick={() => act(m, 'complete')}>Concluir</button>}
+            {open && m.plannedDate <= today && <button className={s.primary} disabled={busy} onClick={() => { setCompleting(m.id); act(m, 'complete') }}>Concluir</button>}
             {m.status === 'PENDING' && m.plannedDate <= today && <button className={s.quiet} disabled={busy} onClick={() => act(m, 'start')}>Iniciar</button>}
-            {open && <button className={s.quiet} onClick={() => { setEditing(m.id); setForm({ title: m.title, description: m.description, category: m.category, difficulty: m.difficulty, plannedDate: m.plannedDate, dueDate: m.dueDate }); window.scrollTo(0, 0) }}>Editar</button>}
+            {open && <button className={s.quiet} onClick={() => { setShowForm(true); setEditing(m.id); setForm({ title: m.title, description: m.description, category: m.category, difficulty: m.difficulty, plannedDate: m.plannedDate, dueDate: m.dueDate }); window.scrollTo(0, 0) }}>Editar</button>}
             {open && today <= m.plannedDate && <button className={s.quiet} disabled={busy} onClick={() => act(m, 'cancel')}>Cancelar</button>}
             <button className={s.quiet} onClick={async () => {
               try { setHistory({ id: m.id, items: await api<Change[]>(`/api/missions/${m.id}/history`) }) }
@@ -101,6 +94,18 @@ export function Missions() {
           </article>
         )
       })}
+      {showForm && <div className={s.createPanel}>
+      <form className={s.panel} onSubmit={save}>
+        <label>Título<input maxLength={100} {...field('title')} /></label>
+        <label>Descrição<input maxLength={500} {...field('description')} /></label>
+        <label>Categoria<select {...field('category')}>{Object.entries(categories).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <label>Dificuldade<select {...field('difficulty')}>{Object.entries(difficulties).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <label>Data planejada<input type="date" min={today} required {...field('plannedDate')} /></label>
+        <label>Prazo<input type="date" min={form.plannedDate} required {...field('dueDate')} /></label>
+        <button className={s.primary} disabled={busy}>{editing ? 'Salvar alterações' : 'Criar missão'}</button>
+        {editing && <button type="button" className={s.quiet} onClick={reset}>Descartar edição</button>}
+      </form>
+      </div>}
     </>
   )
 }

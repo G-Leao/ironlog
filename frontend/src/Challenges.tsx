@@ -55,6 +55,7 @@ export function Challenges() {
   const [difficulty, setDifficulty] = useState('MODERATE')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showForm, setShowForm] = useState(false)
 
   const refresh = () => Promise.all(['challenges', 'challenge-suggestions'].map(k => client.invalidateQueries({ queryKey: [k] })))
   const create = async (e: FormEvent) => {
@@ -67,7 +68,7 @@ export function Challenges() {
         target: metric === 'PR_BEAT' ? 1 : Math.round(metric === 'RUN_DISTANCE' ? value * 1000 : value) })
       setMessage('Desafio criado.')
       notify('CHALLENGE_STARTED')
-      setName(''); setTarget(''); setSubject('')
+      setName(''); setTarget(''); setSubject(''); setShowForm(false)
     } catch { setMessage('Confira os dados: datas (até 90 dias, sem passado), meta e exercício.') }
     finally { await refresh(); setBusy(false) }
   }
@@ -79,28 +80,9 @@ export function Challenges() {
 
   return (
     <>
-      <h1>Desafios</h1>
+      <div className={s.toolbar}><h1>Desafios</h1>
+        <button type="button" className={s.primary} aria-expanded={showForm} onClick={() => setShowForm(v => !v)}>{showForm ? 'Fechar' : '+ Novo desafio'}</button></div>
       <ChallengeSuggestions />
-      <form className={s.panel} onSubmit={create}>
-        <label>Nome<input maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label>O que conta<select value={metric} onChange={e => { setMetric(e.target.value); setSubject(e.target.value === 'PR_BEAT' ? 'RUN_BEST_PACE' : '') }}>
-          <option value="RUN_DISTANCE">Distância de corrida (km)</option>
-          <option value="SESSIONS">Quantidade de treinos</option>
-          <option value="EXERCISE_REPS">Repetições de um exercício</option>
-          <option value="CONSISTENCY">Consistência mínima (%)</option>
-          <option value="PR_BEAT">Melhorar um recorde</option></select></label>
-        {metric === 'PR_BEAT' && <label>Recorde<select value={subject} onChange={e => setSubject(e.target.value)}>
-          <option value="RUN_BEST_PACE">Melhor ritmo (3 km ou mais)</option><option value="RUN_LONGEST">Corrida mais longa</option></select></label>}
-        {metric === 'SESSIONS' && <label>Modalidade (opcional)<select value={subject} onChange={e => setSubject(e.target.value)}>
-          <option value="">Qualquer</option>{Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
-        {metric === 'EXERCISE_REPS' && <label>Exercício<input maxLength={80} placeholder="Ex.: barra fixa" value={subject} onChange={e => setSubject(e.target.value)} /></label>}
-        {metric !== 'PR_BEAT' && <label>Meta{metric === 'CONSISTENCY' && ' (%, mínimo de 14 dias e 8 compromissos)'}<input type="number" step="any" min="0" value={target} onChange={e => setTarget(e.target.value)} /></label>}
-        <label>Início<input type="date" min={today} value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
-        <label>Fim<input type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
-        <label>Dificuldade desejada<select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
-          {Object.entries(difficulties).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
-        <button className={s.primary} disabled={busy}>Criar desafio</button>
-      </form>
       <p className={s.muted}>A recompensa vale o menor entre a dificuldade pedida, o tamanho da meta e o teto do seu histórico. O progresso vem só dos treinos registrados.</p>
       <p role="status">{message}</p>
       {list.isPending && <Skeleton lines={4} label="Carregando desafios" />}
@@ -122,6 +104,28 @@ export function Challenges() {
           {c.status === 'ACTIVE' && <button className={s.quiet} disabled={busy} onClick={() => cancel(c.id)}>Cancelar</button>}
         </article>
       ))}
+      {showForm && <div className={s.createPanel}>
+      <form className={s.panel} onSubmit={create}>
+        <label>Nome<input maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>O que conta<select value={metric} onChange={e => { setMetric(e.target.value); setSubject(e.target.value === 'PR_BEAT' ? 'RUN_BEST_PACE' : '') }}>
+          <option value="RUN_DISTANCE">Distância de corrida (km)</option>
+          <option value="SESSIONS">Quantidade de treinos</option>
+          <option value="EXERCISE_REPS">Repetições de um exercício</option>
+          <option value="CONSISTENCY">Consistência mínima (%)</option>
+          <option value="PR_BEAT">Melhorar um recorde</option></select></label>
+        {metric === 'PR_BEAT' && <label>Recorde<select value={subject} onChange={e => setSubject(e.target.value)}>
+          <option value="RUN_BEST_PACE">Melhor ritmo (3 km ou mais)</option><option value="RUN_LONGEST">Corrida mais longa</option></select></label>}
+        {metric === 'SESSIONS' && <label>Modalidade (opcional)<select value={subject} onChange={e => setSubject(e.target.value)}>
+          <option value="">Qualquer</option>{Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
+        {metric === 'EXERCISE_REPS' && <label>Exercício<input maxLength={80} placeholder="Ex.: barra fixa" value={subject} onChange={e => setSubject(e.target.value)} /></label>}
+        {metric !== 'PR_BEAT' && <label>Meta{metric === 'CONSISTENCY' && ' (%, mínimo de 14 dias e 8 compromissos)'}<input type="number" step="any" min="0" value={target} onChange={e => setTarget(e.target.value)} /></label>}
+        <label>Início<input type="date" min={today} value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
+        <label>Fim<input type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
+        <label>Dificuldade desejada<select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
+          {Object.entries(difficulties).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        <button className={s.primary} disabled={busy}>Criar desafio</button>
+      </form>
+      </div>}
     </>
   )
 }
