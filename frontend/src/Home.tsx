@@ -38,7 +38,7 @@ export function Home() {
     <>
       <h1>{me.name}</h1>
       {recovery.data?.warning && <p role="status">Você treinou {recovery.data.consecutiveDays} dias seguidos. Considere um dia de descanso.</p>}
-      <section className={s.hero} aria-label="Nível e patente">
+      <section className={s.hero} data-rank={p?.rank} aria-label="Nível e patente">
         {p ? <>
           <div className={s.heroTop}><span className={s.heroLevel}>{p.level}</span><span className={s.heroRank}>{p.rank}</span></div>
           <XpBar label="Progresso no nível" value={p.totalXp - p.levelStartXp} max={p.nextLevelXp - p.levelStartXp} />
@@ -79,7 +79,7 @@ export function Home() {
             : <p className={s.muted}>Nenhum treino registrado. <Link to="/treinos">Registrar treino</Link></p>}
         </section>
         <section className={s.card}>
-          <h2>Recordes atuais</h2>
+          <div className={s.recordsHead}><h2>Recordes atuais</h2>{!!records.data?.length && <span className={s.stamp}>Recorde</span>}</div>
           {records.data?.length ? <ul>{records.data.slice(0, 4).map(b => <li key={b.metric + b.subject}>{metricName[b.metric]}{b.metric.startsWith('MAX') && `, ${b.subject}`}: <b>{bestText(b)}</b></li>)}</ul>
             : <p className={s.muted}>Os recordes aparecem conforme você registra treinos.</p>}
         </section>

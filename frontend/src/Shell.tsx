@@ -98,7 +98,7 @@ export function Shell() {
         </nav>
       </header>
       {banner && <p className={s.banner} role="status">{banner}</p>}
-      <main><Suspense fallback={<Skeleton lines={5} />}><Outlet context={me.data} /></Suspense></main>
+      <main key={pathname} className={s.pageIn}><Suspense fallback={<Skeleton lines={5} />}><Outlet context={me.data} /></Suspense></main>
       {toast != null && <div className={s.toast} role="status">+{toast} XP<small>Registrado no seu nível.</small></div>}
       {levelUp != null && (
         <div className={s.levelUp} role="dialog" aria-modal="true" aria-label={`Você subiu para o nível ${levelUp}`}>
