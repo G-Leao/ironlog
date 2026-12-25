@@ -72,7 +72,7 @@ export function Shell() {
     return <Navigate to="/entrar" replace state={{ from: pathname + search }} />
   }
   if (me.error) return <div className={s.shell}><ErrorRetry text="Servidor indisponível." onRetry={() => me.refetch()} /></div>
-  if (!me.data) return <div className={s.shell}><p className={s.logo}>IRON.LOG</p><Skeleton lines={4} label="Carregando" /></div>
+  if (!me.data) return <div className={s.shell}><p className={s.logo}><img className={s.logoMark} src="/logo.svg" alt="" width="34" height="34" />IRON.LOG</p><Skeleton lines={4} label="Carregando" /></div>
 
   const logout = async () => {
     await api('/api/auth/logout', 'POST')
@@ -83,7 +83,7 @@ export function Shell() {
   return (
     <div className={s.shell}>
       <header>
-        <strong>IRON.LOG</strong>
+        <strong className={s.logo}><img className={s.logoMark} src="/logo.svg" alt="" width="34" height="34" />IRON.LOG</strong>
         <nav className={s.tabs} aria-label="Principal">
           <NavLink to="/" end><Icon name="home" />Início</NavLink>
           <NavLink to="/missoes"><Icon name="target" />Missões</NavLink>

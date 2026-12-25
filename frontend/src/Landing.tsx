@@ -37,7 +37,7 @@ export function Landing() {
 
   return (
     <main className={s.landing}>
-      <strong className={s.logo}>IRON.LOG</strong>
+      <strong className={s.logo}><img className={s.logoMark} src="/logo.svg" alt="" width="34" height="34" />IRON.LOG</strong>
       <h1>Disciplina que dá para medir.</h1>
       <p className={s.lead}>Um sistema de evolução pessoal para planejar treinos, registrar o que você fez e acompanhar o progresso.</p>
       <div className={s.actions}>
