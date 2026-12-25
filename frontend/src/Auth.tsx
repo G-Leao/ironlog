@@ -73,6 +73,7 @@ export function Auth({ mode }: { mode: Mode }) {
   return (
     <main className={s.auth}>
       <header className={s.brand}>
+        <img className={s.brandMark} src="/logo.svg" alt="Logo IRON.LOG" width="72" height="72" />
         <strong>IRON.LOG</strong>
         <p>Não importa o nível em que você começa. O que importa é o que você constrói a partir dele.</p>
       </header>

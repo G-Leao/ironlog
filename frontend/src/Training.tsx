@@ -42,6 +42,8 @@ export function Training() {
   const [rounds, setRounds] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [newRecord, setNewRecord] = useState(false)
 
   const strength = modality === 'STRENGTH' || modality === 'CALISTHENICS'
   const options = missions.data?.filter(m => (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
@@ -63,8 +65,8 @@ export function Training() {
       })
       setMessage(`Treino registrado. +${r.xp} XP.`)
       window.dispatchEvent(new CustomEvent('ironlog:xp', { detail: r.xp }))
-      if (r.records.length) notify('NEW_RECORD')
-      setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
+      if (r.records.length) { notify('NEW_RECORD'); setNewRecord(true) }
+      setShowForm(false); setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
     } catch (err) {
       setMessage(err instanceof ApiError && err.status === 409 ? 'Essa missão não pode ser vinculada a este treino.'
         : 'Confira os dados: duração, distância, ritmo e séries precisam ser realistas.')
@@ -84,8 +86,35 @@ export function Training() {
 
   return (
     <>
-      <h1>Treinos</h1>
-      {!!records.data?.length && <section><h2>Recordes</h2>{records.data.map(b => <div key={b.metric + b.subject}>{metricName[b.metric]}{b.metric.startsWith('MAX') && `, ${b.subject}`}: <b>{bestText(b)}</b></div>)}</section>}
+      <div className={s.toolbar}><h1>Treinos</h1>
+        <button type="button" className={s.primary} aria-expanded={showForm} onClick={() => setShowForm(v => !v)}>{showForm ? 'Fechar' : '+ Registrar treino'}</button></div>
+      {newRecord && <p><span className={s.stamp}>Recorde</span></p>}
+      {!!records.data?.length && <section><div className={s.recordsHead}><h2>Recordes</h2><span className={s.stamp}>Recorde</span></div>{records.data.map(b => <div key={b.metric + b.subject}>{metricName[b.metric]}{b.metric.startsWith('MAX') && `, ${b.subject}`}: <b>{bestText(b)}</b></div>)}</section>}
+      <h2 className={s.sectionTitle}>Histórico</h2>
+      <p role="status">{message}</p>
+      {history.isPending && <Skeleton lines={4} label="Carregando treinos" />}
+      {history.isError && <ErrorRetry text="Não foi possível carregar o histórico." onRetry={() => history.refetch()} />}
+      {history.data?.length === 0 && <p className={s.muted}>Nenhum treino registrado.</p>}
+      {history.data?.map((t, i) => (
+        <article key={t.id} className={`${s.day} ${t.voided ? s.dimmed : ''}`}>
+          <div className={s.grow}>
+            <b>{activityNames[t.modality]}</b>{t.voided && ' (corrigido)'}
+            <Chips>
+              <Chip tone="dim">{new Date(t.performedAt).toLocaleString('pt-BR')}</Chip>
+              <Chip>{Math.round(t.durationSeconds / 60)} min</Chip>
+              {t.distanceMeters != null && <Chip>{(t.distanceMeters / 1000).toFixed(2)} km · {pace(t.paceSecondsPerKm!)}</Chip>}
+              {!t.voided && <Chip tone="steel">+{t.xpAwarded} XP</Chip>}
+              {t.voided && <Chip tone="dim">XP estornado</Chip>}
+            </Chips>
+            {!t.voided && compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)) && <div className={s.muted}>{compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)).trim()}</div>}
+            {t.sets.map((x, i) => <div key={i}>{x.exercise}{x.reps && `, ${x.reps} reps`}{x.loadKg != null && `, ${x.loadKg} kg`}</div>)}
+            {t.judoType && <div>{t.judoType}{t.techniques && `, ${t.techniques}`}{t.randoriRounds != null && `, ${t.randoriRounds} rodadas`}</div>}
+            {t.notes && <div>{t.notes}</div>}
+          </div>
+          {!t.voided && <button className={s.quiet} disabled={busy} onClick={() => voidSession(t.id)}>Corrigir</button>}
+        </article>
+      ))}
+      {showForm && <div className={s.createPanel}>
       <form className={s.panel} onSubmit={submit}>
         <label>Modalidade<select value={modality} onChange={e => { setModality(e.target.value); setMissionId('') }}>
           {Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
@@ -113,29 +142,7 @@ export function Training() {
           <option value="">Nenhuma (treino avulso)</option>{options.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>}
         <button className={s.primary} disabled={busy}>Registrar treino</button>
       </form>
-      <p role="status">{message}</p>
-      {history.isPending && <Skeleton lines={4} label="Carregando treinos" />}
-      {history.isError && <ErrorRetry text="Não foi possível carregar o histórico." onRetry={() => history.refetch()} />}
-      {history.data?.length === 0 && <p className={s.muted}>Nenhum treino registrado.</p>}
-      {history.data?.map((t, i) => (
-        <article key={t.id} className={`${s.day} ${t.voided ? s.dimmed : ''}`}>
-          <div className={s.grow}>
-            <b>{activityNames[t.modality]}</b>{t.voided && ' (corrigido)'}
-            <Chips>
-              <Chip tone="dim">{new Date(t.performedAt).toLocaleString('pt-BR')}</Chip>
-              <Chip>{Math.round(t.durationSeconds / 60)} min</Chip>
-              {t.distanceMeters != null && <Chip>{(t.distanceMeters / 1000).toFixed(2)} km · {pace(t.paceSecondsPerKm!)}</Chip>}
-              {!t.voided && <Chip tone="steel">+{t.xpAwarded} XP</Chip>}
-              {t.voided && <Chip tone="dim">XP estornado</Chip>}
-            </Chips>
-            {!t.voided && compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)) && <div className={s.muted}>{compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)).trim()}</div>}
-            {t.sets.map((x, i) => <div key={i}>{x.exercise}{x.reps && `, ${x.reps} reps`}{x.loadKg != null && `, ${x.loadKg} kg`}</div>)}
-            {t.judoType && <div>{t.judoType}{t.techniques && `, ${t.techniques}`}{t.randoriRounds != null && `, ${t.randoriRounds} rodadas`}</div>}
-            {t.notes && <div>{t.notes}</div>}
-          </div>
-          {!t.voided && <button className={s.quiet} disabled={busy} onClick={() => voidSession(t.id)}>Corrigir</button>}
-        </article>
-      ))}
+      </div>}
     </>
   )
 }
