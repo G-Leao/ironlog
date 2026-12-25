@@ -4,11 +4,11 @@ import { useOutletContext } from 'react-router'
 import { activityNames, api, ApiError, type Me } from './api'
 import { notify } from './messages'
 import s from './app.module.css'
+import { Chip, Chips, difficultyNames as difficulties, ErrorRetry, Skeleton, XpBar } from './ui'
 
 type Challenge = { id: string; name: string; description: string; metric: string; subject: string | null; target: number
   unit: string; startsAt: string; endsAt: string; difficulty: string; requestedDifficulty: string; xpReward: number; status: string; progress: number }
 const statuses: Record<string, string> = { ACTIVE: 'Ativo', COMPLETED: 'Concluído', FAILED: 'Não concluído', CANCELLED: 'Cancelado' }
-const difficulties: Record<string, string> = { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard', ELITE: 'Elite', EXTREME: 'Extreme' }
 const br = (d: string) => d.split('-').reverse().join('/')
 const amount = (c: Challenge, v: number) => c.metric === 'RUN_DISTANCE' ? `${(v / 1000).toFixed(1)} km` : c.metric === 'CONSISTENCY' ? `${v}%` : c.metric === 'PR_BEAT' ? (v ? 'recorde batido' : 'recorde não batido') : `${v} ${c.unit}`
 type Suggestion = { kind: string; name: string; reason: string; target: number; startsAt: string; endsAt: string; difficulty: string }
@@ -30,7 +30,8 @@ function ChallengeSuggestions() {
       <h2>Sugestões do sistema</h2>
       {list.data.map(x => (
         <article key={x.kind} className={s.day}>
-          <div className={s.grow}><b>{x.name}</b><div className={s.muted}>{x.reason}</div><div className={s.muted}>{br(x.startsAt)} a {br(x.endsAt)}, {difficulties[x.difficulty]}</div></div>
+          <div className={s.grow}><b>{x.name}</b><div className={s.muted}>{x.reason}</div>
+            <Chips><Chip>{difficulties[x.difficulty]}</Chip><Chip tone="dim">{br(x.startsAt)} a {br(x.endsAt)}</Chip></Chips></div>
           <button className={s.primary} disabled={busy} onClick={() => act(x, 'accept')}>Aceitar</button>
           <button className={s.quiet} disabled={busy} onClick={() => act(x, 'dismiss')}>Recusar</button>
         </article>
@@ -102,15 +103,20 @@ export function Challenges() {
       </form>
       <p className={s.muted}>A recompensa vale o menor entre a dificuldade pedida, o tamanho da meta e o teto do seu histórico. O progresso vem só dos treinos registrados.</p>
       <p role="status">{message}</p>
-      {list.isError && <p>Não foi possível carregar os desafios.</p>}
+      {list.isPending && <Skeleton lines={4} label="Carregando desafios" />}
+      {list.isError && <ErrorRetry text="Não foi possível carregar os desafios." onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && <p className={s.muted}>Nenhum desafio ainda.</p>}
       {list.data?.map(c => (
         <article key={c.id} className={s.day}>
           <div className={s.grow}>
             <b>{c.name}</b>
-            <div className={s.muted}>{statuses[c.status]}, {br(c.startsAt)} a {br(c.endsAt)}, {difficulties[c.difficulty]}, {c.xpReward} XP
-              {c.requestedDifficulty !== c.difficulty && ` (você pediu ${difficulties[c.requestedDifficulty]})`}</div>
-            <progress className={s.bar} aria-label={`Progresso de ${c.name}`} value={Math.min(c.progress, c.target)} max={c.target} />
+            <Chips>
+              <Chip tone={c.status === 'ACTIVE' ? undefined : c.status === 'COMPLETED' ? 'steel' : 'dim'}>{statuses[c.status]}</Chip>
+              <Chip>{difficulties[c.difficulty]}{c.requestedDifficulty !== c.difficulty && ` (pediu ${difficulties[c.requestedDifficulty]})`}</Chip>
+              <Chip tone="steel">{c.xpReward} XP</Chip>
+              <Chip tone="dim">{br(c.startsAt)} a {br(c.endsAt)}</Chip>
+            </Chips>
+            <XpBar label={`Progresso de ${c.name}`} value={Math.min(c.progress, c.target)} max={c.target} />
             <div>{amount(c, c.progress)} de {amount(c, c.target)}{c.subject && `, ${activityNames[c.subject] ?? c.subject}`}</div>
           </div>
           {c.status === 'ACTIVE' && <button className={s.quiet} disabled={busy} onClick={() => cancel(c.id)}>Cancelar</button>}

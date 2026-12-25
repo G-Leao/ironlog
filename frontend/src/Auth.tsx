@@ -22,6 +22,7 @@ const rules = {
 }
 const labels = { name: 'Nome', email: 'E-mail', password: 'Senha' }
 const types = { name: 'text', email: 'email', password: 'password' }
+const autocomplete = { name: 'name', email: 'email' } as const
 
 export function Auth({ mode }: { mode: Mode }) {
   const { title, action, fields } = screens[mode]
@@ -81,14 +82,17 @@ export function Auth({ mode }: { mode: Mode }) {
         {fields.map(f => (
           <div key={f}>
             <label>{labels[f]}
-              <input type={f === 'password' && visible ? 'text' : types[f]} {...form.register(f)} aria-invalid={!!form.formState.errors[f]} />
+              <input type={f === 'password' && visible ? 'text' : types[f]} {...form.register(f)}
+                autoComplete={f === 'password' ? (mode === 'login' ? 'current-password' : 'new-password') : autocomplete[f]}
+                inputMode={f === 'email' ? 'email' : undefined}
+                aria-invalid={!!form.formState.errors[f]} aria-describedby={`${f}-error`} />
             </label>
             {f === 'password' && (
               <button type="button" className={s.toggle} onClick={() => setVisible(!visible)}>
                 {visible ? 'Ocultar senha' : 'Mostrar senha'}
               </button>
             )}
-            <span role="alert">{form.formState.errors[f]?.message}</span>
+            <span id={`${f}-error`} role="alert" className={form.formState.errors[f] ? s.fieldError : undefined}>{form.formState.errors[f]?.message}</span>
           </div>
         ))}
         <button disabled={form.formState.isSubmitting}>{action}</button>

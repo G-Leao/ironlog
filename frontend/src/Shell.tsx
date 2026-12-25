@@ -5,6 +5,7 @@ import { api, ApiError, type Me } from './api'
 import { notify } from './messages'
 import { Landing } from './Landing'
 import s from './app.module.css'
+import { ErrorRetry, Icon, Skeleton } from './ui'
 
 type Msg = { text: string } | undefined
 
@@ -17,6 +18,9 @@ export function Shell() {
   const { pathname, search } = useLocation()
   const client = useQueryClient()
   const [banner, setBanner] = useState('')
+  const [toast, setToast] = useState<number | null>(null)
+  const [levelUp, setLevelUp] = useState<number | null>(null)
+  const toastTimer = useRef<number>(undefined)
   const timer = useRef<number>(undefined)
   const level = useRef<number | null>(null)
 
@@ -34,7 +38,15 @@ export function Shell() {
       api<Msg>(`/api/messages?context=${(e as CustomEvent<string>).detail}`).then(m => m && show(m.text)).catch(() => {})
     }
     window.addEventListener('ironlog:message', listener)
-    return () => { window.removeEventListener('ironlog:message', listener); window.clearTimeout(timer.current) }
+    const xpListener = (e: Event) => {
+      const xp = (e as CustomEvent<number>).detail
+      if (!xp) return
+      setToast(xp)
+      window.clearTimeout(toastTimer.current)
+      toastTimer.current = window.setTimeout(() => setToast(null), 4000)
+    }
+    window.addEventListener('ironlog:xp', xpListener)
+    return () => { window.removeEventListener('ironlog:message', listener); window.removeEventListener('ironlog:xp', xpListener); window.clearTimeout(timer.current); window.clearTimeout(toastTimer.current) }
   }, [email])
 
   const list = achievements.data
@@ -51,7 +63,7 @@ export function Shell() {
   const current = progression.data?.level
   useEffect(() => {
     if (current == null) return
-    if (level.current != null && current > level.current) notify('LEVEL_UP')
+    if (level.current != null && current > level.current) { notify('LEVEL_UP'); setLevelUp(current) }
     level.current = current
   }, [current])
 
@@ -59,8 +71,8 @@ export function Shell() {
     if (pathname === '/') return <Landing />
     return <Navigate to="/entrar" replace state={{ from: pathname + search }} />
   }
-  if (me.error) return <p className={s.state}>Servidor indisponível. Recarregue a página.</p>
-  if (!me.data) return <p className={s.state}>Carregando…</p>
+  if (me.error) return <div className={s.shell}><ErrorRetry text="Servidor indisponível." onRetry={() => me.refetch()} /></div>
+  if (!me.data) return <div className={s.shell}><p className={s.logo}>IRON.LOG</p><Skeleton lines={4} label="Carregando" /></div>
 
   const logout = async () => {
     await api('/api/auth/logout', 'POST')
@@ -73,11 +85,11 @@ export function Shell() {
       <header>
         <strong>IRON.LOG</strong>
         <nav className={s.tabs} aria-label="Principal">
-          <NavLink to="/" end>Início</NavLink>
-          <NavLink to="/missoes">Missões</NavLink>
-          <NavLink to="/treinos">Treinos</NavLink>
-          <NavLink to="/desafios">Desafios</NavLink>
-          <NavLink to="/progresso">Progresso</NavLink>
+          <NavLink to="/" end><Icon name="home" />Início</NavLink>
+          <NavLink to="/missoes"><Icon name="target" />Missões</NavLink>
+          <NavLink to="/treinos"><Icon name="dumbbell" />Treinos</NavLink>
+          <NavLink to="/desafios"><Icon name="flag" />Desafios</NavLink>
+          <NavLink to="/progresso"><Icon name="chart" />Progresso</NavLink>
         </nav>
         <nav className={s.aux} aria-label="Conta">
           <NavLink to="/semana">Semana</NavLink>
@@ -86,7 +98,16 @@ export function Shell() {
         </nav>
       </header>
       {banner && <p className={s.banner} role="status">{banner}</p>}
-      <main><Suspense fallback={<p className={s.state}>Carregando…</p>}><Outlet context={me.data} /></Suspense></main>
+      <main><Suspense fallback={<Skeleton lines={5} />}><Outlet context={me.data} /></Suspense></main>
+      {toast != null && <div className={s.toast} role="status">+{toast} XP<small>Registrado no seu nível.</small></div>}
+      {levelUp != null && (
+        <div className={s.levelUp} role="dialog" aria-modal="true" aria-label={`Você subiu para o nível ${levelUp}`}>
+          <div className={s.levelUpCard}>
+            <p>Novo nível</p><b>{levelUp}</b><span>Disciplina registrada</span>
+            <button type="button" className={s.primary} autoFocus onClick={() => setLevelUp(null)}>Continuar</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

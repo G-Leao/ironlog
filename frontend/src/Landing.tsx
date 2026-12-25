@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from './api'
 import s from './app.module.css'
+import { Chip, Chips, XpBar } from './ui'
 
 const features = [
   ['Missões', 'Crie missões ou aceite sugestões do sistema e ganhe XP pelo que concluir.'],
@@ -40,11 +41,18 @@ export function Landing() {
       <h1>Disciplina que dá para medir.</h1>
       <p className={s.lead}>Um sistema de evolução pessoal para planejar treinos, registrar o que você fez e acompanhar o progresso.</p>
       <div className={s.actions}>
-        <Link className={s.cta} to="/cadastro">Criar conta grátis</Link>
+        <button type="button" className={s.cta} onClick={demo} disabled={busy}>{busy ? 'Abrindo…' : 'Ver demonstração'}</button>
+        <Link className={s.ghost} to="/cadastro">Criar conta grátis</Link>
         <Link className={s.ghost} to="/entrar">Entrar</Link>
-        <button type="button" className={s.ghost} onClick={demo} disabled={busy}>{busy ? 'Abrindo…' : 'Ver demonstração'}</button>
       </div>
       <p role="status">{error}</p>
+      <section className={s.preview} aria-label="Prévia do produto">
+        <p className={s.previewLabel}>Prévia — dados da conta de demonstração</p>
+        <div className={s.heroTop}><span className={s.heroLevel}>7</span><span className={s.heroRank}>Aço</span></div>
+        <XpBar label="Progresso no nível (exemplo)" value={640} max={900} />
+        <div className={s.heroMeta}><span><b>2.140 XP</b> no total</span><span>Faltam <b>260 XP</b> para o nível 8</span></div>
+        <Chips><Chip>Hoje: corrida + força</Chip><Chip tone="steel">Missão: 5 km em ritmo leve · +60 XP</Chip><Chip tone="dim">Consistência do mês: 82%</Chip></Chips>
+      </section>
       <h2>O que você faz aqui</h2>
       <div className={s.cols}>
         {features.map(([title, text]) => <section className={s.card} key={title}><h3>{title}</h3><p>{text}</p></section>)}
@@ -53,6 +61,10 @@ export function Landing() {
       <ol className={s.steps}>
         {steps.map(([title, text]) => <li key={title}><b>{title}</b><br />{text}</li>)}
       </ol>
+      <footer className={s.footer}>
+        <span>IRON.LOG — disciplina que dá para medir.</span>
+        <span>Patentes de Base a Tungstênio · Sem dado, fica vazio.</span>
+      </footer>
     </main>
   )
 }

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { activityNames, api, ApiError } from './api'
 import { notify } from './messages'
 import s from './app.module.css'
+import { Chip, Chips, ErrorRetry, Skeleton } from './ui'
 
 type SetRow = { exercise: string; reps: string; loadKg: string }
 type Session = { id: string; modality: string; performedAt: string; durationSeconds: number; distanceMeters: number | null
@@ -61,6 +62,7 @@ export function Training() {
         judo: modality === 'JUDO' ? { type: judoType, techniques, randoriRounds: rounds ? Number(rounds) : null } : null,
       })
       setMessage(`Treino registrado. +${r.xp} XP.`)
+      window.dispatchEvent(new CustomEvent('ironlog:xp', { detail: r.xp }))
       if (r.records.length) notify('NEW_RECORD')
       setMinutes(''); setKm(''); setNotes(''); setMissionId(''); setSets([blankSet()]); setTechniques(''); setRounds('')
     } catch (err) {
@@ -88,15 +90,15 @@ export function Training() {
         <label>Modalidade<select value={modality} onChange={e => { setModality(e.target.value); setMissionId('') }}>
           {Object.entries(activityNames).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
         <label>Quando<input type="datetime-local" value={when} max={localNow()} onChange={e => setWhen(e.target.value)} required /></label>
-        <label>Duração (minutos)<input type="number" min="5" max="360" value={minutes} onChange={e => setMinutes(e.target.value)} required /></label>
-        {modality === 'RUNNING' && <label>Distância (km)<input type="number" step="0.01" min="0.1" max="100" value={km} onChange={e => setKm(e.target.value)} required /></label>}
+        <label>Duração (minutos)<input type="number" inputMode="numeric" min="5" max="360" value={minutes} onChange={e => setMinutes(e.target.value)} required /></label>
+        {modality === 'RUNNING' && <label>Distância (km)<input type="number" inputMode="decimal" step="0.01" min="0.1" max="100" value={km} onChange={e => setKm(e.target.value)} required /></label>}
         {strength && <>
           {sets.map((r, i) => (
             <fieldset key={i} className={s.day}>
               <legend>Série {i + 1}</legend>
               <input aria-label="Exercício" placeholder="Exercício" maxLength={80} value={r.exercise} onChange={e => setRow(i, { exercise: e.target.value })} />
-              <input aria-label="Repetições" type="number" min="1" placeholder="Reps" value={r.reps} onChange={e => setRow(i, { reps: e.target.value })} />
-              <input aria-label="Carga em kg" type="number" min="0" step="0.5" placeholder="Carga (kg)" value={r.loadKg} onChange={e => setRow(i, { loadKg: e.target.value })} />
+              <input aria-label="Repetições" type="number" inputMode="numeric" min="1" placeholder="Reps" value={r.reps} onChange={e => setRow(i, { reps: e.target.value })} />
+              <input aria-label="Carga em kg" type="number" inputMode="decimal" min="0" step="0.5" placeholder="Carga (kg)" value={r.loadKg} onChange={e => setRow(i, { loadKg: e.target.value })} />
             </fieldset>))}
           <button type="button" className={s.quiet} onClick={() => setSets(a => [...a, blankSet()])}>Adicionar série</button>
         </>}
@@ -104,7 +106,7 @@ export function Training() {
           <label>Tipo<select value={judoType} onChange={e => setJudoType(e.target.value)}>
             <option value="AULA">Aula</option><option value="TECNICA">Técnica</option><option value="RANDORI">Randori</option></select></label>
           <label>Técnicas trabalhadas<input maxLength={300} value={techniques} onChange={e => setTechniques(e.target.value)} /></label>
-          <label>Rodadas de randori<input type="number" min="0" max="100" value={rounds} onChange={e => setRounds(e.target.value)} /></label>
+          <label>Rodadas de randori<input type="number" inputMode="numeric" min="0" max="100" value={rounds} onChange={e => setRounds(e.target.value)} /></label>
         </>}
         <label>Observações<input maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} /></label>
         {options.length > 0 && <label>Cumpre a missão<select value={missionId} onChange={e => setMissionId(e.target.value)}>
@@ -112,15 +114,21 @@ export function Training() {
         <button className={s.primary} disabled={busy}>Registrar treino</button>
       </form>
       <p role="status">{message}</p>
-      {history.isError && <p>Não foi possível carregar o histórico.</p>}
+      {history.isPending && <Skeleton lines={4} label="Carregando treinos" />}
+      {history.isError && <ErrorRetry text="Não foi possível carregar o histórico." onRetry={() => history.refetch()} />}
       {history.data?.length === 0 && <p className={s.muted}>Nenhum treino registrado.</p>}
       {history.data?.map((t, i) => (
-        <article key={t.id} className={s.day} style={t.voided ? { opacity: .5 } : undefined}>
+        <article key={t.id} className={`${s.day} ${t.voided ? s.dimmed : ''}`}>
           <div className={s.grow}>
             <b>{activityNames[t.modality]}</b>{t.voided && ' (corrigido)'}
-            <div className={s.muted}>{new Date(t.performedAt).toLocaleString('pt-BR')}, {Math.round(t.durationSeconds / 60)} min
-              {t.distanceMeters && `, ${(t.distanceMeters / 1000).toFixed(2)} km, ${pace(t.paceSecondsPerKm!)}`}
-              {!t.voided && `, +${t.xpAwarded} XP`}.{!t.voided && compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality))}</div>
+            <Chips>
+              <Chip tone="dim">{new Date(t.performedAt).toLocaleString('pt-BR')}</Chip>
+              <Chip>{Math.round(t.durationSeconds / 60)} min</Chip>
+              {t.distanceMeters != null && <Chip>{(t.distanceMeters / 1000).toFixed(2)} km · {pace(t.paceSecondsPerKm!)}</Chip>}
+              {!t.voided && <Chip tone="steel">+{t.xpAwarded} XP</Chip>}
+              {t.voided && <Chip tone="dim">XP estornado</Chip>}
+            </Chips>
+            {!t.voided && compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)) && <div className={s.muted}>{compare(t, history.data!.slice(i + 1).find(x => !x.voided && x.modality === t.modality)).trim()}</div>}
             {t.sets.map((x, i) => <div key={i}>{x.exercise}{x.reps && `, ${x.reps} reps`}{x.loadKg != null && `, ${x.loadKg} kg`}</div>)}
             {t.judoType && <div>{t.judoType}{t.techniques && `, ${t.techniques}`}{t.randoriRounds != null && `, ${t.randoriRounds} rodadas`}</div>}
             {t.notes && <div>{t.notes}</div>}

@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { activityNames, api, weekdays, type Day } from './api'
 import s from './app.module.css'
+import { Skeleton } from './ui'
 
 export function Week() {
   const week = useQuery({ queryKey: ['week'], queryFn: () => api<Day[]>('/api/availability') })
-  if (week.isPending) return <p className={s.state}>Carregando…</p>
+  if (week.isPending) return <Skeleton lines={5} />
   if (week.isError) return <p className={s.state}>Não foi possível carregar sua semana.</p>
   const initial = weekdays.map((_, i) => week.data.find(d => d.weekday === i + 1)
     ?? { weekday: i + 1, kind: 'UNPLANNED' as const, activities: [] })

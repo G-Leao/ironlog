@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router'
 import { activityNames, api, type Day, type Me } from './api'
 import { bestText, metricName, pace, type Best } from './format'
 import s from './app.module.css'
+import { Chip, Chips, ErrorRetry, Skeleton, XpBar } from './ui'
 
 type Progression = { totalXp: number; level: number; rank: string; levelStartXp: number; nextLevelXp: number }
 type Window = { fulfilled: number; missed: number; rate: number | null }
@@ -37,16 +38,20 @@ export function Home() {
     <>
       <h1>{me.name}</h1>
       {recovery.data?.warning && <p role="status">Você treinou {recovery.data.consecutiveDays} dias seguidos. Considere um dia de descanso.</p>}
+      <section className={s.hero} aria-label="Nível e patente">
+        {p ? <>
+          <div className={s.heroTop}><span className={s.heroLevel}>{p.level}</span><span className={s.heroRank}>{p.rank}</span></div>
+          <XpBar label="Progresso no nível" value={p.totalXp - p.levelStartXp} max={p.nextLevelXp - p.levelStartXp} />
+          <div className={s.heroMeta}>
+            <span><b>{p.totalXp} XP</b> no total</span>
+            <span>Faltam <b>{p.nextLevelXp - p.totalXp} XP</b> para o nível {p.level + 1}</span>
+          </div>
+        </> : progression.isError
+          ? <ErrorRetry text="Não foi possível carregar seu nível." onRetry={() => progression.refetch()} />
+          : <Skeleton lines={3} label="Carregando nível" />}
+      </section>
       <div className={s.cols}>
-        <section className={s.card}>
-          <h2>Nível</h2>
-          {p ? <>
-            <p className={s.xp}><b>{p.level}</b> {p.rank}</p>
-            <progress className={s.bar} aria-label="Progresso no nível" value={p.totalXp - p.levelStartXp} max={p.nextLevelXp - p.levelStartXp} />
-            <p className={s.muted}>{p.totalXp} XP. Faltam {p.nextLevelXp - p.totalXp} para o nível {p.level + 1}.</p>
-          </> : <p className={s.muted}>{progression.isError ? 'Não foi possível carregar.' : 'Carregando…'}</p>}
-        </section>
-        <section className={s.card}>
+        <section className={`${s.card} ${s.todayCard}`}>
           <h2>Hoje</h2>
           <p>{plan?.kind === 'TRAINING' ? `Treino: ${plan.activities.map(a => activityNames[a]).join(', ')}.` : plan?.kind === 'REST' ? 'Descanso planejado.' : <>Nada planejado. <Link to="/semana">Montar minha semana</Link></>}</p>
           {due?.length ? <ul>{due.map(m => <li key={m.id}><Link to="/missoes">{m.title}</Link></li>)}</ul> : <p className={s.muted}>Nenhuma missão pendente para hoje.</p>}
@@ -54,7 +59,7 @@ export function Home() {
         <section className={s.card}>
           <h2>Desafios ativos</h2>
           {active?.length ? active.map(c => <div key={c.id}><Link to="/desafios">{c.name}</Link>
-            <progress className={s.bar} aria-label={`Progresso de ${c.name}`} value={Math.min(c.progress, c.target)} max={c.target} /></div>)
+            <XpBar label={`Progresso de ${c.name}`} value={Math.min(c.progress, c.target)} max={c.target} /></div>)
             : <p className={s.muted}>Nenhum desafio ativo. <Link to="/desafios">Ver sugestões</Link></p>}
         </section>
         <section className={s.card}>
@@ -64,7 +69,8 @@ export function Home() {
         </section>
         <section className={s.card}>
           <h2>Últimos 7 dias</h2>
-          {analytics.data ? <p>{analytics.data.week.sessions} treino(s)<br />{analytics.data.week.xp} XP<br />{(analytics.data.week.runMeters / 1000).toFixed(1)} km corridos</p> : <p className={s.muted}>Carregando…</p>}
+          {analytics.data ? <Chips><Chip>{analytics.data.week.sessions} treino(s)</Chip><Chip tone="steel">+{analytics.data.week.xp} XP</Chip><Chip>{(analytics.data.week.runMeters / 1000).toFixed(1)} km corridos</Chip></Chips>
+            : analytics.isError ? <ErrorRetry text="Não foi possível carregar." onRetry={() => analytics.refetch()} /> : <Skeleton lines={2} />}
         </section>
         <section className={s.card}>
           <h2>Atividades recentes</h2>
