@@ -5,12 +5,12 @@ import { activityNames, api, ApiError, type Me } from './api'
 import { notify } from './messages'
 import s from './app.module.css'
 import { Suggestions } from './Suggestions'
+import { Chip, Chips, difficultyNames as difficulties, ErrorRetry, Skeleton } from './ui'
 
 type Mission = { id: string; title: string; description: string; category: string; difficulty: string
   plannedDate: string; dueDate: string; status: string; xpAwarded: number }
 type Change = { change: string; oldValue: string | null; newValue: string; at: string }
 const categories: Record<string, string> = { ...activityNames, PERSONAL: 'Objetivo pessoal', REST: 'Descanso' }
-const difficulties: Record<string, string> = { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard', ELITE: 'Elite', EXTREME: 'Extreme' }
 const statuses: Record<string, string> = { PENDING: 'Pendente', IN_PROGRESS: 'Em andamento', COMPLETED: 'Concluída', MISSED: 'Perdida', CANCELLED: 'Cancelada' }
 const br = (d: string) => d.split('-').reverse().join('/')
 
@@ -49,7 +49,7 @@ export function Missions() {
   }
   const act = (m: Mission, action: string) => run(async () => {
     const r = await api<{ xp: number } | undefined>(`/api/missions/${m.id}/${action}`, 'POST')
-    if (action === 'complete') notify('MISSION_COMPLETED')
+    if (action === 'complete') { notify('MISSION_COMPLETED'); window.dispatchEvent(new CustomEvent('ironlog:xp', { detail: r?.xp ?? 0 })) }
     return action === 'complete' ? `+${r?.xp ?? 0} XP.` : 'Missão atualizada.'
   })
   const field = (key: keyof typeof blank) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) })
@@ -70,7 +70,8 @@ export function Missions() {
       </form>
       <p className={s.muted}>Concluída sem registro de treino, a missão vale no máximo 60 XP, uma vez por dia. Descanso vale 10 XP se planejado na véspera ou antes.</p>
       <p role="status">{message}</p>
-      {list.isError && <p>Não foi possível carregar as missões.</p>}
+      {list.isPending && <Skeleton lines={4} label="Carregando missões" />}
+      {list.isError && <ErrorRetry text="Não foi possível carregar as missões." onRetry={() => list.refetch()} />}
       {list.data?.length === 0 && <p className={s.muted}>Nenhuma missão ainda.</p>}
       {list.data?.map(m => {
         const open = m.status === 'PENDING' || m.status === 'IN_PROGRESS'
@@ -78,7 +79,13 @@ export function Missions() {
           <article key={m.id} className={s.day}>
             <div className={s.grow}>
               <b>{m.title}</b>
-              <div className={s.muted}>{categories[m.category]}, {difficulties[m.difficulty]}, {br(m.plannedDate)}, {statuses[m.status]}{m.status === 'COMPLETED' && `, +${m.xpAwarded} XP`}</div>
+              <Chips>
+                <Chip tone={m.status === 'COMPLETED' ? 'steel' : m.status === 'PENDING' || m.status === 'IN_PROGRESS' ? undefined : 'dim'}>{statuses[m.status]}</Chip>
+                <Chip>{difficulties[m.difficulty]}</Chip>
+                <Chip tone="dim">{categories[m.category]}</Chip>
+                <Chip tone="dim">{br(m.plannedDate)}</Chip>
+                {m.status === 'COMPLETED' && <Chip tone="steel">+{m.xpAwarded} XP</Chip>}
+              </Chips>
               {m.description && <div>{m.description}</div>}
             </div>
             {open && m.plannedDate <= today && <button className={s.primary} disabled={busy} onClick={() => act(m, 'complete')}>Concluir</button>}
