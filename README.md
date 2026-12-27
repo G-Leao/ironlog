@@ -43,7 +43,7 @@ O desenvolvimento acontece em etapas, e cada uma só é considerada pronta depoi
 | 7 | Dashboard, gráficos de evolução e mensagens do sistema | Concluída |
 | 8 | Segurança, testes, desempenho e documentação final | Em finalização |
 
-A preparação para publicação já está no repositório: `Dockerfile` único (a API serve também o frontend compilado), endpoint de saúde em `/api/health`, fallback de SPA, política de segurança de conteúdo (CSP) e guia de implantação em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md). Ainda não há uma URL pública de demonstração divulgada neste README.
+A preparação para publicação já está no repositório: `Dockerfile` único (a API serve também o frontend compilado), endpoint de saúde em `/api/health`, fallback de SPA, política de segurança de conteúdo (CSP) e guia de implantação em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md). A demonstração pública está em [ironlog-pivm.onrender.com](https://ironlog-pivm.onrender.com) e a conta demo está descrita no fim deste README. No plano gratuito o serviço dorme sem uso, então o primeiro acesso pode demorar.
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -151,10 +151,10 @@ Esse desenho reduz condições de corrida, evita recompensas duplicadas em requi
 
 | Nível | Patente | XP total para entrar |
 |:---:|---|---:|
-| 1–4 | Base | 0 |
-| 5–9 | Ferro | 700 |
-| 10–19 | Aço | 2.700 |
-| 20–34 | Titânio | 10.450 |
+| 1 a 4 | Base | 0 |
+| 5 a 9 | Ferro | 700 |
+| 10 a 19 | Aço | 2.700 |
+| 20 a 34 | Titânio | 10.450 |
 | 35+ | Tungstênio | 31.450 |
 
 A experiência total para chegar ao nível *n* é `25 × (n − 1) × (n + 2)`, calculada no backend.
@@ -301,7 +301,7 @@ Na raiz do projeto:
 docker compose up -d db
 ```
 
-O banco ficará disponível localmente em `localhost:5440`. As credenciais de desenvolvimento estão definidas no `docker-compose.yml` e são os padrões aceitos pelo backend — servem apenas para uso local.
+O banco ficará disponível localmente em `localhost:5440`. As credenciais de desenvolvimento estão definidas no `docker-compose.yml` e são os padrões aceitos pelo backend, servem apenas para uso local.
 
 ### 3. (Opcional) Inicie um servidor de e-mail de teste
 
@@ -449,7 +449,7 @@ Estudante de Engenharia de Software e desenvolvedor com foco em construir aplica
 
 <div align="center">
 
-**IRON.LOG — Earn your progress.**
+**IRON.LOG: Earn your progress.**
 
 *Consistency is built, not claimed.*
 
