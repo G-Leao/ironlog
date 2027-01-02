@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # 1) Frontend: confere os tipos e gera os arquivos estáticos.
-FROM node:24-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /web
 COPY frontend/package*.json ./
 RUN npm ci
