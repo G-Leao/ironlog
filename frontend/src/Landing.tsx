@@ -64,6 +64,7 @@ export function Landing() {
       <footer className={s.footer}>
         <span>IRON.LOG — disciplina que dá para medir.</span>
         <span>Patentes de Base a Tungstênio · Sem dado, fica vazio.</span>
+        <span><Link to="/privacidade">Privacidade</Link> · <Link to="/termos">Termos de uso</Link></span>
       </footer>
     </main>
   )

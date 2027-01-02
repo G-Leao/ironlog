@@ -96,6 +96,7 @@ export function Auth({ mode }: { mode: Mode }) {
             <span id={`${f}-error`} role="alert" className={form.formState.errors[f] ? s.fieldError : undefined}>{form.formState.errors[f]?.message}</span>
           </div>
         ))}
+        {mode === 'register' && <p className={s.notice}>Ao criar a conta, você concorda com os <Link to="/termos">Termos de Uso</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.</p>}
         <button disabled={form.formState.isSubmitting}>{action}</button>
         <p role="status">{message}</p>
         <nav>

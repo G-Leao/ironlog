@@ -19,13 +19,15 @@ class LoginAttempts {
         return req.getRemoteAddr() + "|" + email.strip().toLowerCase(Locale.ROOT);
     }
 
-    boolean tryAcquire(String key) {
+    boolean tryAcquire(String key) { return tryAcquire(key, MAX); }
+
+    boolean tryAcquire(String key, int max) {
         var now = Instant.now();
         if (windows.size() > 10_000) windows.values().removeIf(w -> w.start().plus(WINDOW).isBefore(now));
         return windows.compute(key, (k, w) ->
             w == null || w.start().plus(WINDOW).isBefore(now)
                 ? new Window(now, 1) : new Window(w.start(), w.count() + 1)
-        ).count() <= MAX;
+        ).count() <= max;
     }
 
     void reset(String key) { windows.remove(key); }

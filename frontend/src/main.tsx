@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Auth } from './Auth'
 import { Home } from './Home'
+import { Privacy, Terms } from './Legal'
 import { Shell } from './Shell'
 
 const Challenges = lazy(() => import('./Challenges').then(m => ({ default: m.Challenges })))
@@ -29,6 +30,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/semana" element={<Week />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
+          <Route path="/privacidade" element={<Privacy />} />
+          <Route path="/termos" element={<Terms />} />
           <Route path="/entrar" element={<Auth key="login" mode="login" />} />
           <Route path="/cadastro" element={<Auth key="register" mode="register" />} />
           <Route path="/esqueci" element={<Auth key="forgot" mode="forgot" />} />

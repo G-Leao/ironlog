@@ -225,3 +225,9 @@ button:disabled { cursor: not-allowed; }
   .xpfill::after { animation:none; }
   .card, .barRect { transition:none; }
 }
+
+.legal { max-width:760px; margin:0 auto; padding:24px; }
+.legal h1 { font:600 40px/1.1 'Barlow Semi Condensed', sans-serif; }
+.legal h2 { font:600 24px/1.2 'Barlow Semi Condensed', sans-serif; margin-top:32px; }
+.legal p { color:var(--muted); }
+.legal a { color:var(--steel); }

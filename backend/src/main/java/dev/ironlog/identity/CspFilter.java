@@ -17,7 +17,11 @@ class CspFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-        res.setHeader("Content-Security-Policy", req.getRequestURI().startsWith("/api/") ? API : PAGE);
+        boolean api = req.getRequestURI().startsWith("/api/");
+        res.setHeader("Content-Security-Policy", api ? API : PAGE);
+        res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        // Dados da conta nunca ficam em cache compartilhado ou do navegador.
+        if (api) res.setHeader("Cache-Control", "no-store");
         chain.doFilter(req, res);
     }
 }
