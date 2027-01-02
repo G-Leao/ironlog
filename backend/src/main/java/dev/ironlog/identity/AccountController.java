@@ -99,7 +99,7 @@ class AccountController {
     private List<Map<String, Object>> rows(String sql, UUID userId) {
         return db.sql(sql).param(userId).query().listOfRows().stream()
             .map(row -> {
-                var clean = new LinkedHashMap<String, Object>();
+                Map<String, Object> clean = new LinkedHashMap<>();
                 row.forEach((key, value) -> {
                     if (!"user_id".equals(key)) clean.put(key, printable(value));
                 });
