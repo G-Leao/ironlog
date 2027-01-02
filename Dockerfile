@@ -10,7 +10,7 @@ RUN npm run build
 
 # 2) Back-end: empacota a API junto com o frontend já compilado.
 #    Os testes rodam no CI (precisam de Docker), então aqui ficam de fora.
-FROM maven:3.9-eclipse-temurin-25 AS api
+FROM maven:3.10.2-eclipse-temurin-27 AS api
 WORKDIR /api
 COPY backend/pom.xml ./
 COPY backend/src ./src
