@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useOutletContext } from 'react-router'
+import { useNavigate, useOutletContext } from 'react-router'
 import { api, type Me } from './api'
 import { Indicators } from './Indicators'
 import { ProfileExtras } from './ProfileExtras'
@@ -13,6 +13,8 @@ export function Profile() {
   const [timezone, setTimezone] = useState(me.timezone)
   const [message, setMessage] = useState('')
   const [version, setVersion] = useState(0)
+  const [deletePassword, setDeletePassword] = useState('')
+  const navigate = useNavigate()
   const [hasPhoto, setHasPhoto] = useState(true)
   const zones = [...new Set([me.timezone, ...Intl.supportedValuesOf('timeZone')])]
 
@@ -64,6 +66,28 @@ export function Profile() {
         <button className={s.primary}>Salvar perfil</button>
       </form>
       <p role="status">{message}</p>
+      <div className={s.panel}>
+        <h2>Seus dados</h2>
+        <p className={s.muted}>Exporte tudo o que a conta guarda, em JSON, ou exclua a conta e todos os registros. Veja a <a href="/privacidade">Política de Privacidade</a> e os <a href="/termos">Termos de Uso</a>.</p>
+        <button className={s.quiet} onClick={() => run(async () => {
+          const res = await fetch('/api/account/export')
+          if (!res.ok) throw new Error(String(res.status))
+          const url = URL.createObjectURL(await res.blob())
+          const a = document.createElement('a')
+          a.href = url; a.download = 'ironlog-meus-dados.json'; a.click()
+          URL.revokeObjectURL(url)
+        }, 'Exportação baixada.')}>Exportar meus dados</button>
+        <label>Senha para excluir a conta
+          <input type="password" autoComplete="current-password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} />
+        </label>
+        <button className={s.quiet} disabled={!deletePassword} onClick={() => {
+          if (!window.confirm('Excluir a conta apaga todos os seus registros. Continuar?')) return
+          run(async () => {
+            await api('/api/account', 'DELETE', { password: deletePassword })
+            client.clear(); navigate('/entrar')
+          }, 'Conta excluída.')
+        }}>Excluir minha conta</button>
+      </div>
       <ProfileExtras />
       <Indicators />
     </>

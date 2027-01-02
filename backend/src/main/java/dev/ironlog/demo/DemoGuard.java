@@ -8,13 +8,13 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** A conta pública não pode ter nome, fuso ou foto alterados por visitantes. */
+/** A conta pública não pode ter nome, fuso ou foto alterados nem ser excluída por visitantes. */
 @Configuration
 @ConditionalOnProperty(name = "demo.enabled", havingValue = "true")
 class DemoGuard implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns("/api/profile", "/api/profile/**");
+        registry.addInterceptor(this).addPathPatterns("/api/profile", "/api/profile/**", "/api/account", "/api/account/**");
     }
 
     @Override

@@ -16,9 +16,19 @@ class LoginLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-        boolean login = "POST".equals(req.getMethod()) && req.getRequestURI().endsWith("/api/auth/login");
-        if (login && !attempts.tryAcquire(LoginAttempts.key(req))) {
-            log.warn("auth.login.blocked user={}", Logs.mask(req.getParameter("username")));
+        var uri = req.getRequestURI();
+        var method = req.getMethod();
+        var ip = req.getRemoteAddr();
+        var who = req.getUserPrincipal() != null ? req.getUserPrincipal().getName() : ip;
+        boolean limited =
+            ("POST".equals(method) && uri.endsWith("/api/auth/login") && !attempts.tryAcquire(LoginAttempts.key(req)))
+            || ("POST".equals(method) && uri.endsWith("/api/auth/register") && !attempts.tryAcquire("register|" + ip, 60))
+            || ("POST".equals(method) && uri.endsWith("/api/auth/password/reset") && !attempts.tryAcquire("reset-token|" + ip, 10))
+            || ("GET".equals(method) && uri.endsWith("/api/account/export") && !attempts.tryAcquire("export|" + who, 20))
+            || (uri.startsWith("/api/") && !"GET".equals(method) && !uri.contains("/api/auth/")
+                && !attempts.tryAcquire("write|" + who, 300));
+        if (limited) {
+            log.warn("ratelimit.blocked path={}", uri);
             res.setStatus(429);
             res.setHeader("Retry-After", "900");
             return;
